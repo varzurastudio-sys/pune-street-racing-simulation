@@ -39,4 +39,22 @@ def symbiosis_road_south_west(m):   # owner's screenshot: the two flats west of 
     f=[[88.0,-36.35],[50.0,-30.65]];m['walls'].append(f);m['rohanFences'].append(f)
     _trees(m,[_P(p)],_L([p[0],p[3]]))
     m['trees']=[[t[0],t[1],min(t[2],.5),*t[3:]] if 15<t[0]<50 and -36<t[1]<-24 else t for t in m['trees']]   # keep the corner visible from the road
-def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m)
+def opposite_biz_park(m):   # shop-and-flats block facing 10 Biz Park: mapped outline, storeys counted in the owner's photo
+    b=next(b for b in m['buildings'] if _P(b['p']).contains(_Pt(10,-60)));F=[[30.71,-40.21],[-49.4,-29.62]]
+    line=lambda x:round(-29.84+(x-44.44)*(-1.67+29.84)/(-140.49-44.44),2)                    # inner edge of the footpath
+    b.update(t='towers',h=35.7,s=0,n='Flats and shops opposite 10 Biz Park',front=F,court=[[31.6,line(31.6)],[-48.5,line(-48.5)],F[1],F[0]])
+    m['walls']=[w for w in m['walls'] if not(abs(w[0][0]-44.44)<.1 and abs(w[0][1]+29.84)<.1)]+[[[44.44,-29.84],[32.2,line(32.2)]],[[-49.2,line(-49.2)],[-140.49,-1.67]]]
+    c=_P(b['court']).buffer(1.5);f=_P(b['p']);k=0;out=[]
+    for t in m['trees']:
+        q=_Pt(t[:2])
+        if c.contains(q) and q.y<line(q.x)-.3 or f.distance(q)<3: continue
+        if c.distance(q)<3 and -48<q.x<31:
+            k+=1
+            if k%2: continue
+            t=[t[0],t[1],round(min(t[2],.55),2),*t[3:]]
+        out.append(t)
+    m['trees']=out
+    d=((F[1][0]-F[0][0])/80.8,(F[1][1]-F[0][1])/80.8);at=lambda s,k:(round(F[0][0]+d[0]*s+d[1]*k,2),round(F[0][1]+d[1]*s-d[0]*k,2))
+    for s in(20,21,22.1,23,29,30.1,31,33.5,36,37,40.5,41.6,57,58,59.1,60,66,67.1): m['parked'].append([*at(s,4.6),1.44,'s'])
+    for s in(8,70): m['parked'].append([*at(s,5.4),2.99,'c'])
+def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m)
