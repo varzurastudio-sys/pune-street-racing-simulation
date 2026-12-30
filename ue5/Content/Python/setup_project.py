@@ -16,7 +16,7 @@ def flat(folder, cls):                       # importers may nest meshes in sub-
         want = f'{folder}/{a.get_name()}'
         if a.get_path_name().split('.')[0] != want: lib.rename_asset(a.get_path_name().split('.')[0], want)
 
-for f, d in (('City.glb', '/Game/City'), ('RaceBarriers.glb', '/Game/RaceBarriers'), ('Tree.glb', '/Game/Foliage'), ('Traffic.glb', '/Game/Traffic'), ('Wheel.glb', '/Game/Vehicles'), ('SK_Altroz.glb', '/Game/Vehicles')): bring(f, d)
+for f, d in (('City_1.glb', '/Game/City'), ('City_2.glb', '/Game/City'), ('RaceBarriers.glb', '/Game/RaceBarriers'), ('Tree.glb', '/Game/Foliage'), ('Traffic.glb', '/Game/Traffic'), ('Wheel.glb', '/Game/Vehicles'), ('SK_Altroz.glb', '/Game/Vehicles')): bring(f, d)
 for d in ('/Game/City', '/Game/RaceBarriers', '/Game/Foliage', '/Game/Traffic', '/Game/Vehicles'): flat(d, unreal.StaticMesh)
 flat('/Game/Vehicles', unreal.SkeletalMesh)
 

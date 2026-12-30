@@ -45,6 +45,8 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
 - Symbiosis Law School Road beside 10 Biz Park (dental shop corner): the shops use two mapped sheds moved up to the
   footpath, by eye from your two screenshots. The society gate's full name is not readable there, so it says only NIRVANA.
   Shop, gym and clinic names are fictional
+- White block under construction west of the towers: not on the map. Its place, 30 x 20 m footprint and 35 m height are by
+  eye from your Street View screenshot, it replaces two mapped sheds, and only the street face was visible
 - City bus: 9.5 m long, scaled from your sheet, which shows only the door side. The right side is the same picture with the
   doors replaced by windows
 - West Avenue near the bend, by eye from your two Street View screenshots: Camelot uses its mapped outline, but its height,

@@ -162,4 +162,16 @@ def law_road(m):   # owner's two photos from the corner beside 10 Biz Park, look
     z=_P(q(4,36,6.6,20));z2=_P(q(5,33,-13,-6.2));z3=_P(q(43,73,8,16))
     m['trees']=[t for t in m['trees'] if not any(p.contains(_Pt(t[:2])) for p in(z,z2,z3))]+[[*A(s,k),w,*h] for s,k,w,*h in((22,17,2,12.5),(29.5,16.8,2.1,13.5),(21.4,6.5,.5),(46,11.5,1.9,12.5),(53,12.5,2.1,13.5),(60,11.5,2,13),(67,12,1.9,12),(24.8,-11.2,.75),(18.3,-11.8,.6))]
     m['parked']=[t for t in m['parked'] if not _P(q(5,28,-8,-4)).contains(_Pt(t[:2]))]+[[*A(24.5,3.9),-.15,'a'],[*A(21.6,6.2),1.42,'s']]
-def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m);symbiosis_side(m);corner_plot(m);rohan_corner(m);west_avenue(m);north_road(m);law_road(m)
+def building_site(m):   # owner's photo: white block under construction just west of the towers. Not on the map; it takes the place of two mapped sheds, position and size by eye
+    import math
+    F=lambda t,k:[round(-50.6-.9913*t+.131*k,2),round(-29.5+.131*t+.9913*k,2)]            # t west along its street face, k towards the road
+    p=[F(0,0),F(30,0),F(30,-20),F(0,-20)];gone=[b for b in m['buildings'] if b['t']=='shed' and (_P(b['p']).intersects(_P(p)) or any(abs(b['p'][0][0]-x)<.1 for x in(-86.51,-68.59)))]
+    print('site replaces',[b['p'][0] for b in gone]);m['buildings']=[b for b in m['buildings'] if not any(b is g for g in gone)]+[dict(p=p,h=35.0,t='site',s=0,e=0,n='White block under construction (not on the map, placed by eye)')]
+    w=lambda x:round(-15.58-(x+49.2)*.15237,2);net=[[-50.4,w(-50.4)],[-85.0,w(-85.0)]];side=[[-50.4,-28.6],[-50.4,w(-50.4)]]
+    m['walls']=[l for l in m['walls'] if l[0]!=[-49.2,-15.58]]+[net,side,[net[1],[-140.49,-1.67]]];m['site']=dict(net=net,side=side,lines=[net,side])
+    m['trees']=[t for t in m['trees'] if not(_P(p).buffer(3).contains(_Pt(t[:2])) or abs(t[0]+64.79)<.1 and abs(t[1]+12.35)<.1)]
+    R=lambda x,k:[round(x+.1511*k,2),round(-2.49-(x+86.66)*.15275+.9885*k,2)]                # k north of the centre line
+    front=_L([R(-52,-4),R(-80,-4)]);m['parked']=[q for q in m['parked'] if front.distance(_Pt(q[:2]))>4]
+    m['parked']+=[[*R(x,-4),round(a-.1516,2),t] for x,a,t in((-54,math.pi,'c'),(-59.5,math.pi,'c'),(-65,math.pi,'c'))]+[[*R(x,4),-.152,t] for x,t in((-34,'a'),(-46,'c'),(-51.5,'a'))]
+    m['trees']+=[[*R(x,k),z,h] for x,k,z,h in((-24,10.5,1.2,10),(-31,11.5,1.25,11),(-38,10.2,1.2,10.5),(-45,11.8,1.3,12),(-52,10.4,1.2,11),(-59,11.6,1.3,12.5),(-66,10.4,1.2,11.5),(-73,11.8,1.2,11))]
+def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m);symbiosis_side(m);corner_plot(m);rohan_corner(m);west_avenue(m);north_road(m);law_road(m);building_site(m)

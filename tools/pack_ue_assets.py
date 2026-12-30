@@ -4,7 +4,7 @@ import sys, os, io, json, struct, shutil, hashlib, numpy as np
 from PIL import Image
 D, MASK = sys.argv[1:3]; T = D + '/Textures'; os.makedirs(T, exist_ok=True); mats = {}; seen = {}
 CT = {5126: 'f4', 5125: 'u4', 5123: 'u2', 5121: 'u1'}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
-for f in ('City', 'RaceBarriers', 'SK_Altroz', 'Traffic', 'Tree', 'Wheel'):
+for f in ('City_1', 'City_2', 'RaceBarriers', 'SK_Altroz', 'Traffic', 'Tree', 'Wheel'):
     p = f'{D}/{f}.glb'; b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); B = b[28 + n:]; bv = J['bufferViews']
     if any('extras' in m and m['extras'].get('packed') for m in J.get('materials', [])): print(f, 'already packed'); continue
     view = lambda i: B[bv[i].get('byteOffset', 0):bv[i].get('byteOffset', 0) + bv[i]['byteLength']]
