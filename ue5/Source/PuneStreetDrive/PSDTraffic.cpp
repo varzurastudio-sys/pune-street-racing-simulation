@@ -15,7 +15,15 @@ void APSDTraffic::BeginPlay()
 	Super::BeginPlay(); Map = GetGameInstance()->GetSubsystem<UPSDMapSubsystem>();
 	for (const FKind& K : Kinds) Meshes.Add(LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Traffic/SM_Traffic_%s.SM_Traffic_%s"), K.Name, K.Name)));
 	Leaves->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Foliage/SM_TreeLeaves.SM_TreeLeaves"))); Trunks->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Foliage/SM_TreeTrunk.SM_TreeTrunk")));
-	FRandomStream R(9); TArray<FTransform> T; for (const FVector4f& P : Map->Trees) T.Add(FTransform(FRotator(0, R.FRandRange(0, 360), 0), FVector(P.X, P.Y, 0), FVector(P.W * R.FRandRange(1.35f, 1.85f)))); Leaves->AddInstances(T, false); Trunks->AddInstances(T, false);
+	FRandomStream R(9); TArray<FTransform> Trunk, Crown;
+	for (const FVector4f& P : Map->Trees)
+	{
+		const FRotator Yaw(0, R.FRandRange(0, 360), 0); const float W = P.W * R.FRandRange(1.35f, 1.85f), H = P.Z;   // H: height of a tall tree in cm, 0 for an ordinary one
+		if (H <= 0) { const FTransform X(Yaw, FVector(P.X, P.Y, 0), FVector(W)); Trunk.Add(X); Crown.Add(X); continue; }
+		Trunk.Add(FTransform(Yaw, FVector(P.X, P.Y, 0), FVector(P.W * 1.9f, P.W * 1.9f, (H - 150) / 320))); const int32 N = FMath::RoundToInt((H - 500) / 220);
+		for (int32 K = 0; K < N; ++K) { const float U = float(K) / FMath::Max(1, N - 1), S = P.W * (1.5f + .75f * FMath::Sin(PI * (.22f + U * .7f))); Crown.Add(FTransform(FRotator(0, R.FRandRange(0, 360), 0), FVector(P.X, P.Y, 500 + U * (H - 660) - 550), FVector(S, S, 1.55f))); }
+	}
+	Leaves->AddInstances(Crown, false); Trunks->AddInstances(Trunk, false);
 }
 void APSDTraffic::SetActive(bool On) { bActive = On; for (FAgent& A : Agents) if (A.Actor.IsValid()) A.Actor->Destroy(); Agents.Reset(); if (On) if (const APawn* P = UGameplayStatics::GetPlayerPawn(this, 0)) for (int32 I = 0; I < MaxVehicles; ++I) Spawn(P->GetActorLocation(), true); }
 FVector APSDTraffic::Lane(const FAgent& A, float S, FVector& Dir) const { const FPSDEdge& E = Map->Edges[A.Edge]; const FVector P = E.At(A.Dir > 0 ? S : E.Length - S, Dir); if (A.Dir < 0) Dir = -Dir; const float O = E.bOneWay ? (E.HalfWidth > 340 ? (A.Lane < .5f ? .5f : -.42f) * E.HalfWidth : 0.f) : E.HalfWidth * .42f; return P + FVector(Dir.Y, -Dir.X, 0) * O; }   // left-hand traffic

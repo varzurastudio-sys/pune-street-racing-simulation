@@ -94,4 +94,18 @@ def corner_plot(m):   # walled plot at the east junction of Symbiosis Law School
     for s in(20,25.2,30.6,41,46.3,51.5,57,62.2): m['parked'].append([*S(s,4.75),1.386,'c'])
     for s in(16,21.3,26.5,37,42.4,47.6,58,63.4): m['parked'].append([*S(s,-4.75),-1.756,'c'])
     m['parked'].append([*S(35.6,-4.75),-1.756,'a'])
-def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m);symbiosis_side(m);corner_plot(m)
+def rohan_corner(m):   # owner: the block on the corner opposite the walled plot is part of Rohan Mithila. Tree positions, heights and the fence line are by eye from the photo
+    import math
+    O=(210.6,-50.0);l=math.hypot(31.2,166.6);d=(31.2/l,166.6/l);S=lambda s,k:[round(O[0]+d[0]*s+d[1]*k,2),round(O[1]+d[1]*s-d[0]*k,2)]
+    b=next(b for b in m['buildings'] if _P(b['p']).contains(_Pt(185,-18)));b.update(t='rohan',h=20.0,s=0,e=0,n='Rohan Mithila',corner=1);B=_P(b['p'])
+    _cabin(m,183.6,-33.6,.168,.986,-1);tin=[[193.6,-39.97],[203.4,-41.57],S(14.5,-7.3),S(80,-7.3)];pl=[[184.6,-38.5],[193.0,-39.87]]
+    m['walls']=[w for w in m['walls'] if not(abs(w[0][0]-176.01)<.1 and abs(w[0][1]+36.46)<.1)];L=[tin,pl];m['walls']+=L
+    m['corner']=dict(tin=tin,planters=pl,barriers=[[176.6,-35.6],[179.2,-36.1]],rubble=[[202.0,-41.75],[204.9,-39.5]],boards=[[200.6,-40.6,-.16,1.7,1.5,2.3,0],[204.9,-40.4,.75,2.3,1.6,3.0,0],[*S(24,-7.55),1.386,2.6,1.2,1.9,1]],lines=L)
+    band=_L([S(5,-10),S(100,-10)]);front=_L([(176,-37.5),(205,-42.2)])
+    m['trees']=[t for t in m['trees'] if B.distance(_Pt(t[:2]))>3 and band.distance(_Pt(t[:2]))>3 and front.distance(_Pt(t[:2]))>3.4]
+    tall=[(203.2,-37.6,1.15,23),(199.6,-34.6,1.05,20.5),(195.8,-36.9,.85,15)]+[(*S(s,k),z,h) for s,k,z,h in((17,-10.6,1.1,21.5),(21.5,-9.2,.95,19),(26,-11.4,1.05,20),(31,-9.4,1,18),(36,-11,1,19),(41.5,-9.5,.95,16.5),(47,-11,1,17.5),(53,-9.6,.95,16),(59,-10.8,1,17),(65,-9.6,.95,15),(71,-10.8,.95,15.5),(77,-9.6,.9,14),(84,-10,.9,14),(92,-9.8,.9,13))]
+    low=[(190.6,-35.6,.62),(187.6,-34.4,.5),(201.5,-39.2,.75),(173.6,-31.5,.8)]+[(*S(s,-8.7),z) for s,z in((19.4,.8),(29,.75),(39,.8),(50,.75),(62,.8),(74,.75))]+[(*S(16+i*2.9,-8.1-(i%3)*.35),.42+(i*7%5)*.03) for i in range(22)]+[(196.6,-38.9,.45),(199.4,-39.3,.42)]
+    m['trees']+=[list(t) for t in tall+low]
+    P0,P1=S(11,-4.9),S(27,-4.9);bk=_L([P0,P1]);m['parked']=[p for p in m['parked'] if not(p[3]=='c' and bk.distance(_Pt(p[:2]))<1.5) and front.distance(_Pt(p[:2]))>3]
+    m['parked']+=[[*S(14.6+i*.98,-5.1),round(1.386+math.pi/2,3),'s'] for i in range(12)]
+def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m);symbiosis_side(m);corner_plot(m);rohan_corner(m)

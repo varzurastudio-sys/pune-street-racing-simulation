@@ -36,7 +36,7 @@ void UPSDMapSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		for (const auto& Q : O->GetArrayField(TEXT("p"))) { E.P.Add(ReadPoint(Q)); E.S.Add(E.P.Num() == 1 ? 0.f : E.S.Last() + FVector::Dist(E.P.Last(), E.P[E.P.Num() - 2])); }
 		E.Length = E.S.Last(); const int32 I = Edges.Add(E); Incident[E.A].Add(I); Incident[E.B].Add(I);
 	}
-	for (const auto& V : Root->GetArrayField(TEXT("trees"))) { const FArr& A = V->AsArray(); const FVector P = ReadPoint(V); Trees.Add(FVector4f(P.X, P.Y, 0.f, A[2]->AsNumber())); }
+	for (const auto& V : Root->GetArrayField(TEXT("trees"))) { const FArr& A = V->AsArray(); const FVector P = ReadPoint(V); Trees.Add(FVector4f(P.X, P.Y, A.Num() > 3 ? A[3]->AsNumber() * 100.f : 0.f, A[2]->AsNumber())); }
 	for (const auto& V : Root->GetArrayField(TEXT("lamps"))) { const FArr& A = V->AsArray(); Lamps.Emplace(ReadPoint(V), -FMath::RadiansToDegrees(A[2]->AsNumber())); }
 	for (const auto& V : Root->GetArrayField(TEXT("signals"))) SignalNodes.Add(V->AsArray()[0]->AsNumber());
 	const FArr& Biz = Root->GetObjectField(TEXT("biz"))->GetArrayField(TEXT("p")); BizFront = (ReadPoint(Biz[0]) + ReadPoint(Biz[3])) * 0.5;   // polygon starts at the south-east corner, ends at the south-west
