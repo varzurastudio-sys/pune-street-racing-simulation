@@ -25,4 +25,11 @@ def symbiosis_road(m):   # mapped as "Upper Parijat"; the owner identified it as
     f=next(w for w in m['walls'] if abs(w[0][0]-105.54)<.1 and abs(w[0][1]+24.38)<.1);m['rohanFences'].append(f)
     _trees(m,[_P(b['p']),_cabin(m,109.6,-20.2,.168,.986,-1)],_L([(107.93,-15.0),(167.7,-25.05)]))
     m['trees']=[[t[0],t[1],min(t[2],.5),*t[3:]] if 60<t[0]<112 and -30<t[1]<-14 else t for t in m['trees']]   # keep the corner visible from the road
-def patch(m): airport_road(m);symbiosis_road(m)
+def symbiosis_road_south(m):   # owner: same building opposite. One block replaces the four small mapped footprints there, incl. "Lower Parijat-Rohan Mithila-4"
+    p=[[89.2,-43.6],[85.0,-72.3],[142.43,-80.7],[146.63,-52.0]];old=[(97,-52.6),(94,-68),(115.5,-64),(136,-65.8)]
+    gone=[next(b for b in m['buildings'] if _P(b['p']).contains(_Pt(q))) for q in old]
+    m['buildings']=[b for b in m['buildings'] if not any(b is g for g in gone)]+[dict(p=p,h=20.0,t='rohan',s=0,e=0,n='Lower Parijat-Rohan Mithila-4',front=p[3])]
+    m['walls']=[w for w in m['walls'] if not(abs(w[0][0]-104.88)<.1 and abs(w[0][1]+38.97)<.1)]
+    f=[[146.0,-45.9],[94.2,-37.28]];m['walls'].append(f);m['rohanFences'].append(f)
+    _trees(m,[_P(p),_cabin(m,151.4,-51.8,.168,.986,-1)],_L([p[0],p[3]]))
+def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m)
