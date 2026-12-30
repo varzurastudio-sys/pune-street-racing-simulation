@@ -32,4 +32,11 @@ def symbiosis_road_south(m):   # owner: same building opposite. One block replac
     m['walls']=[w for w in m['walls'] if not(abs(w[0][0]-104.88)<.1 and abs(w[0][1]+38.97)<.1)]
     f=[[146.0,-45.9],[94.2,-37.28]];m['walls'].append(f);m['rohanFences'].append(f)
     _trees(m,[_P(p),_cabin(m,151.4,-51.8,.168,.986,-1)],_L([p[0],p[3]]))
-def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m)
+def symbiosis_road_south_west(m):   # owner's screenshot: the two flats west of that block, joined into one
+    p=[[48.86,-37.67],[44.42,-69.52],[83.55,-75.14],[87.27,-43.01]]
+    gone=[next(b for b in m['buildings'] if _P(b['p']).contains(_Pt(q))) for q in((56,-55),(76,-58))]
+    m['buildings']=[b for b in m['buildings'] if not any(b is g for g in gone)]+[dict(p=p,h=20.0,t='rohan',s=0,e=0,n='Rohan Mithila',front=p[0])]
+    f=[[88.0,-36.35],[50.0,-30.65]];m['walls'].append(f);m['rohanFences'].append(f)
+    _trees(m,[_P(p)],_L([p[0],p[3]]))
+    m['trees']=[[t[0],t[1],min(t[2],.5),*t[3:]] if 15<t[0]<50 and -36<t[1]<-24 else t for t in m['trees']]   # keep the corner visible from the road
+def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m)
