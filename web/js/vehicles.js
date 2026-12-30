@@ -1,5 +1,5 @@
-// Original low-poly traffic: hatchback, sedan, SUV, auto-rickshaw, scooter, motorcycle, PMPML-style city bus, pedestrians.
-import * as T from 'three'; import { mergeVertices } from '../lib/addons/utils/BufferGeometryUtils.js';
+// Original low-poly traffic: auto-rickshaw (auto.js), scooter, motorcycle, PMPML-style city bus, pedestrians.
+import * as T from 'three'; import { buildAuto } from './auto.js'; import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js'; import { mergeVertices } from '../lib/addons/utils/BufferGeometryUtils.js';
 const cache = {};
 class G {
   constructor() { this.p = []; this.c = []; }
@@ -17,14 +17,11 @@ class G {
     g.setAttribute('normal', new T.BufferAttribute(o, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); return mergeVertices(g, 1e-4); }
 }
 const W = [1, 1, 1], GL = [.018, .024, .028], BK = [.02, .02, .022], HL = [.95, .95, .95], TL = [.5, .015, .01], CR = [.5, .5, .52];
-const car = (S, wb, w, r, len, y) => { const g = new G().loft(S, W, GL); for (const s of [1, -1]) { g.wheel(s * (w - .1), r, wb / 2, r, .2).wheel(s * (w - .1), r, -wb / 2, r, .2); g.box(s * (w - .28), y, len / 2 - .1, .2, .07, .1, HL).box(s * (w - .2), y + .1, -len / 2 + .08, .14, .1, .09, TL).box(s * (w + .08), y + .3, .62, .09, .06, .05, BK); } g.box(0, y - .02, len / 2 - .05, w * .5, .07, .05, BK).box(0, .3, len / 2 - .07, w * .8, .09, .06, BK).box(0, .33, -len / 2 + .05, w * .8, .1, .06, BK).box(0, .62, -len / 2 + .02, .26, .06, .02, [.9, .8, .2]).box(0, .45, len / 2, .26, .055, .02, W); return g.done(); };
 const rider = (g, y, z, sh, hel, pill) => { g.box(0, y + .32, z - .02, .19, .30, .12, sh, .95, .9).box(-.24, y + .36, z + .16, .05, .05, .22, sh).box(.24, y + .36, z + .16, .05, .05, .22, sh); for (const s of [1, -1]) g.box(s * .13, y + .02, z + .18, .08, .08, .24, [.06, .07, .12]).box(s * .15, y - .22, z + .38, .06, .22, .07, [.06, .07, .12]); g.add(new T.SphereGeometry(.15, 10, 8), hel, 0, y + .8, z + .02); if (pill) { g.box(0, y + .36, z - .36, .18, .28, .11, pill, .95).add(new T.SphereGeometry(.12, 10, 8), [.22, .13, .09], 0, y + .80, z - .36); } };
 const scoot = (g, col) => { g.wheel(0, .23, .58, .23, .09).wheel(0, .23, -.55, .23, .1).box(0, .62, .5, .17, .36, .05, col, .7).box(0, .95, .47, .11, .1, .09, col).box(0, 1.03, .42, .34, .02, .02, BK).box(0, .3, .1, .15, .04, .34, BK).box(0, .55, -.38, .15, .2, .36, col, .85, .95).box(0, .79, -.3, .13, .05, .38, BK).box(0, .93, .57, .07, .05, .02, HL).box(0, .62, -.76, .1, .05, .03, TL); };
 const make = {
-  hatch: () => car([[1.93, .3, .66, .66, .66, .6], [1.78, .22, .8, .82, .8, .62], [.98, .2, .95, .98, .84, .7], [.28, .2, .98, 1.46, .85, .62], [-.6, .2, 1, 1.52, .85, .62], [-1.42, .2, 1.03, 1.42, .84, .6], [-1.84, .28, 1.0, 1.02, .8, .66], [-1.94, .32, .78, .8, .74, .62]], 2.45, .84, .3, 3.88, .72),
-  sedan: () => car([[2.18, .3, .62, .62, .68, .6], [2.0, .22, .76, .78, .82, .62], [1.08, .2, .92, .94, .86, .7], [.32, .2, .95, 1.42, .87, .62], [-.6, .2, .97, 1.47, .87, .62], [-1.32, .2, 1.0, 1.08, .86, .64], [-2.08, .24, .98, 1.0, .83, .66], [-2.2, .32, .76, .78, .76, .62]], 2.6, .86, .31, 4.4, .7),
-  suv: () => car([[2.1, .42, .9, .9, .74, .66], [1.98, .32, 1.04, 1.06, .86, .7], [1.05, .3, 1.12, 1.15, .89, .72], [.55, .3, 1.14, 1.66, .9, .7], [-.6, .3, 1.15, 1.74, .9, .7], [-1.75, .3, 1.16, 1.68, .89, .68], [-2.02, .34, 1.1, 1.14, .87, .7], [-2.12, .42, .9, .92, .8, .68]], 2.6, .9, .36, 4.24, .92),
-  auto: () => { const Y = [.92, .56, .03], g = new G(); g.loft([[1.28, .42, .86, .86, .2, .18], [1.1, .34, 1.0, 1.02, .42, .34], [.92, .3, 1.02, 1.68, .56, .5], [.6, .3, .62, 1.76, .62, .56]], Y, GL, [.03, .03, .03]); g.box(0, .52, -.85, .64, .3, .42, BK).box(0, .3, -.1, .6, .06, 1.1, Y).box(0, .62, -.42, .56, .1, .22, [.16, .07, .05]).box(0, .9, -.68, .56, .26, .05, [.16, .07, .05]).box(0, 1.79, -.28, .64, .05, 1.02, [.05, .05, .055], .92, .97).box(0, 1.42, -1.24, .62, .36, .04, [.05, .05, .055]).box(0, .74, -1.28, .62, .1, .02, Y); for (const s of [1, -1]) g.box(s * .62, 1.42, -.98, .02, .36, .28, [.05, .05, .055]).box(s * .6, 1.2, .5, .025, .56, .025, BK).box(s * .62, .62, -.86, .03, .2, .4, Y).wheel(s * .56, .22, -.86, .22, .12).box(s * .5, .6, -1.3, .07, .05, .02, TL).box(s * .28, .78, 1.14, .07, .06, .03, HL); g.wheel(0, .22, 1.04, .22, .12); g.box(0, 1.02, .3, .2, .3, .12, [.32, .28, .2]).add(new T.SphereGeometry(.12, 8, 6), [.2, .12, .08], 0, 1.47, .32); return g.done(); },
+  auto: () => { const g = new G(); buildAuto(g, true); return g.done(); },
+  autoParked: () => { const g = new G(); buildAuto(g, false); return g.done(); },
   scooterOnly: () => { const g = new G(); scoot(g, W); return g.done(); },
   scooter: () => { const g = new G(); scoot(g, W); rider(g, .84, -.2, [.25, .34, .5], BK, [.55, .18, .3]); return g.done(); },
   moto: () => { const g = new G(); g.wheel(0, .3, .66, .3, .09).wheel(0, .3, -.62, .3, .11).box(0, .48, 0, .14, .18, .3, [.12, .12, .13]).box(0, .8, .16, .14, .12, .26, W, .8, .9).box(0, .82, -.34, .13, .05, .4, BK).box(0, .7, .62, .05, .36, .05, CR).box(0, .98, .56, .33, .02, .02, BK).box(0, .9, .68, .1, .09, .05, HL).box(0, .78, -.76, .08, .04, .04, TL).box(.15, .4, -.4, .05, .05, .34, CR); rider(g, .86, -.14, [.62, .6, .55], [.35, .03, .03]); return g.done(); },
@@ -32,7 +29,16 @@ const make = {
   body: () => { const g = new G(); g.box(0, 1.15, 0, .15, .31, .1, W, 1.2).box(.215, 1.13, .02, .042, .3, .05, W).box(-.215, 1.13, -.02, .042, .3, .05, W).box(.215, .8, .03, .035, .05, .04, [.32, .19, .12]).box(-.215, .8, -.03, .035, .05, .04, [.32, .19, .12]).add(new T.SphereGeometry(.115, 10, 8), [.32, .19, .12], 0, 1.64, .01).add(new T.SphereGeometry(.122, 10, 6, 0, 6.3, 0, 1.5), [.015, .012, .01], 0, 1.665, -.012); return g.done(); },
   leg: () => { const g = new G(); g.box(0, -.4, 0, .075, .42, .085, [.09, .1, .15]).box(0, -.8, .05, .07, .04, .13, BK); return g.done(); },
 };
+// Traffic car: textured GLB built from the owner's sheet. Texture alpha marks body paint, which takes the per-instance colour.
+export let kwidMat; export async function loadKwid() {
+  const o = (await new GLTFLoader().loadAsync('assets/kwid.glb')).scene.getObjectByName('Kwid'); cache.kwid = o.geometry; o.material.map.anisotropy = 4;
+  kwidMat = new T.MeshStandardMaterial({ name: 'M_Kwid', map: o.material.map, roughness: .3, metalness: .1, side: T.DoubleSide, alphaTest: .2 });
+  kwidMat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `float pm = clamp((diffuseColor.a - .4) / .55, 0., 1.);
+#if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
+diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, pm);
+#endif`).replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.a = 1.;'); };
+}
 export const vehicleGeo = k => cache[k] ||= make[k]();
-export const DIM = { hatch: [1.94, .84], sedan: [2.2, .86], suv: [2.12, .9], auto: [1.3, .64], scooter: [.8, .35], moto: [.9, .35], bus: [5.2, 1.2] };
-export function lampGeo(k) { const [l, w] = DIM[k], o = w * .68, g = []; const y = { suv: .92, bus: .85, scooter: .93, moto: .9, auto: .78 }[k] || .7; const add = (x, z, s, c, f) => { const q = new T.PlaneGeometry(s, s); if (!f) q.rotateY(Math.PI); q.translate(x, y, z); g.push([q, c]); }; const xs = w < .5 ? [0] : [-o, o]; for (const x of xs) { add(x, l + .06, .95, [1, .93, .78], 1); add(x, -l - .06, .6, [1, .05, .03], 0); }
+export const DIM = { kwid: [1.87, .79], auto: [1.32, .66], scooter: [.8, .35], moto: [.9, .35], bus: [5.2, 1.2] };
+export function lampGeo(k) { const [l, w] = DIM[k], o = w * .68, g = []; const y = { kwid: .84, bus: .85, scooter: .93, moto: .9, auto: .83 }[k] || .7; const add = (x, z, s, c, f) => { const q = new T.PlaneGeometry(s, s); if (!f) q.rotateY(Math.PI); q.translate(x, y, z); g.push([q, c]); }; const xs = w < .5 ? [0] : [-o, o]; for (const x of xs) { add(x, l + .06, .95, [1, .93, .78], 1); add(x, -l - .06, .6, [1, .05, .03], 0); }
   const p = [], u = [], c = []; for (const [q, k] of g) { const n = q.toNonIndexed(); p.push(...n.attributes.position.array); u.push(...n.attributes.uv.array); for (let i = 0; i < 6; i++) c.push(...k); } const r = new T.BufferGeometry(); r.setAttribute('position', new T.Float32BufferAttribute(p, 3)); r.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); r.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return r; }

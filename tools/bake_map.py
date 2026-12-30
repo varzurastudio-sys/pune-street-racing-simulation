@@ -306,5 +306,6 @@ M=dict(meta=dict(origin=[LA,LO],bounds=BB,source='Overture Maps 2026-12-16.0 (Op
  nodes=f2(npos),edges=[dict(a=e['a'],b=e['b'],p=f2(list(e['l'].coords)),w=e['hw'],f=FP[e['c']],c=e['c'],o=e['o'],n=e['n']) for e in edges],
  buildings=B,biz=dict(p=f2(list(biz.exterior.coords[:-1])),a=round(math.radians(ang),4)),
  circuit=[[round(p.x,2),round(p.y,2)] for p in cc],circuitEdges=sorted(cs),barriers=bar,ends=f2(ends),road=polys(road),foot=polys(foot),kerb=kerb,**{k:f2(v) for k,v in P.items()})
+exec(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'rohan_patch.py')).read());patch(M)
 json.dump(M,open(out,'w'),separators=(',',':'),ensure_ascii=False)
 print({k:len(v) for k,v in M.items() if hasattr(v,'__len__')})

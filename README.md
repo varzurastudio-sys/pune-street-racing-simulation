@@ -26,7 +26,7 @@ Not in the Unreal version yet: sound, replay, cinematic replay cameras, settings
 ## Structure
 - `web/js`: physics (240 Hz car model), world (map and collision), ai, city (geometry), textures, vehicles, carview, traffic, env (weather), audio, main (modes, HUD, menus)
 - `ue5/Source/PuneStreetDrive`: MapSubsystem, VehiclePawn, AIDriver, GameMode, Traffic, Weather, HUD
-- `tools`: fetch_overture.py > bake_map.py > (web) > export_ue_assets.cjs > pack_ue_assets.py; build_car.py makes the car
+- `tools`: fetch_overture.py > bake_map.py > (web) > export_ue_assets.cjs > pack_ue_assets.py; build_car.py makes the player's car, build_kwid.py the traffic car; rohan_patch.py is applied by bake_map.py
 - `tests`: `node tests/physics.test.mjs`; `node tests/game.test.cjs race|free|ui` (needs Playwright; set CHROME to your browser path)
 
 ## Geography: what is real and what is not
@@ -37,6 +37,7 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
 **Inferred**
 - 10 Biz Park's footprint (absent from the open data; placed from its mapped driveway). Its front and east side are modelled from your photos, which show six storeys. Metre heights are scaled from the photo. The west side is a mirror of the east, and the back is a guess
 - Symbiosis Law School: the outline is an unnamed building inside the mapped "Symbiosis International" plot. Its main front, facing Airport New Road, is modelled from your three photos. Metre heights, portico depth and the north, south and east window layouts are estimates
+- Rohan Mithila: outlines and names are from OpenStreetMap. The front on Airport New Road (block 2) is modelled from your two photos; that the photos show this block is inferred from the hedged median and the corner. The exact bay pattern, all other sides, the fence line and the gate cabin's position are estimates. Block 1 uses the same style without a photo
 - Nearly all building heights: only 83 of 10,816 buildings carry a height or floor count
 - Road and footpath widths; the signal at Datta Mandir Chowk, placed from your photo
 
@@ -49,6 +50,7 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
 
 ## Missing assets
 - A licensed Altroz model. The current body is a generated approximation textured from your reference sheet: confirm you hold the rights to that image and to the Tata name and badge before any release. Replace it with Settings > Import GLB (web) or `SK_Altroz` (Unreal; bones Root, Wheel_FL, Wheel_FR, Wheel_RL, Wheel_RR).
+- Rights to the Renault Kwid and Bajaj RE names and badges, and to the Kwid sheet its texture is made from: confirm before any release. In Unreal the traffic Kwid is white only
 - Scanned street materials, real facade photography, tree and pedestrian models. These are the main gap to photorealism.
 - Recorded engine and street sound. The web audio is synthesised.
 - Manufacturer data for gear ratios, centre of mass, springs and tyres: estimated.
@@ -61,4 +63,4 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
 5. Optimisation and packaging: open. Frame rate has not been measured on a real graphics card
 
 ## Licences
-Map data (c) OpenStreetMap contributors, Overture Maps Foundation; buildings also from Microsoft and Google Open Buildings; ODbL 1.0. three.js: MIT. Mukta and Saira Semi Condensed: SIL OFL 1.1. No Google Maps imagery or data is used. Unofficial prototype, not affiliated with Tata Motors or 10 Biz Park.
+Map data (c) OpenStreetMap contributors, Overture Maps Foundation; buildings also from Microsoft and Google Open Buildings; ODbL 1.0. three.js: MIT. Mukta and Saira Semi Condensed: SIL OFL 1.1. No Google Maps imagery or data is used. Unofficial prototype, not affiliated with Tata Motors, Renault, Bajaj Auto, Rohan Builders or 10 Biz Park.

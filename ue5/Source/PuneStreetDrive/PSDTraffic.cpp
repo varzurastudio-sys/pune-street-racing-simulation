@@ -6,7 +6,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Kismet/GameplayStatics.h"
 
-namespace { struct FKind { const TCHAR* Name; float Weight, Speed, HalfLen; }; const FKind Kinds[] = { { TEXT("scooter"), 26, 1100, 80 }, { TEXT("moto"), 18, 1250, 90 }, { TEXT("auto"), 16, 900, 130 }, { TEXT("hatch"), 18, 1200, 194 }, { TEXT("suv"), 10, 1200, 212 }, { TEXT("sedan"), 9, 1250, 220 }, { TEXT("bus"), 3, 900, 520 } };
+namespace { struct FKind { const TCHAR* Name; float Weight, Speed, HalfLen; }; const FKind Kinds[] = { { TEXT("scooter"), 26, 1100, 80 }, { TEXT("moto"), 18, 1250, 90 }, { TEXT("auto"), 16, 900, 130 }, { TEXT("kwid"), 37, 1200, 187 }, { TEXT("bus"), 3, 900, 520 } };
 float Pull(const FPSDEdge& E) { return E.Class == TEXT("service") ? 0.f : E.Class == TEXT("residential") || E.Class == TEXT("living_street") ? 1.f : 8.f; } }
 
 APSDTraffic::APSDTraffic() { PrimaryActorTick.bCanEverTick = true; RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root")); Leaves = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("Leaves")); Trunks = CreateDefaultSubobject<UHierarchicalInstancedStaticMeshComponent>(TEXT("Trunks")); for (auto* C : { Leaves.Get(), Trunks.Get() }) { C->SetupAttachment(RootComponent); C->SetCullDistances(25000, 60000); } Leaves->SetCollisionEnabled(ECollisionEnabled::NoCollision); }

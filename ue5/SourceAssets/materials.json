@@ -239,25 +239,8 @@
  },
  "M_City_14": {
   "base": "T_City_22.jpg",
-  "normal": "T_City_23.jpg",
-  "emissive": "T_City_24.jpg",
-  "mr": null,
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "rough": 1,
-  "metal": 0.55,
-  "mode": "OPAQUE",
-  "cut": 0.5,
-  "two": false,
-  "vcol": true
- },
- "M_City_15": {
-  "base": "T_City_25.jpg",
   "normal": null,
-  "emissive": "T_City_26.jpg",
+  "emissive": "T_City_23.jpg",
   "mr": null,
   "color": [
    1,
@@ -271,10 +254,10 @@
   "two": false,
   "vcol": true
  },
- "M_City_16": {
-  "base": "T_City_27.jpg",
+ "M_City_15": {
+  "base": "T_City_24.jpg",
   "normal": null,
-  "emissive": "T_City_27.jpg",
+  "emissive": "T_City_24.jpg",
   "mr": null,
   "color": [
    1,
@@ -283,6 +266,23 @@
   ],
   "rough": 0.5,
   "metal": 0,
+  "mode": "OPAQUE",
+  "cut": 0.5,
+  "two": false,
+  "vcol": true
+ },
+ "M_City_16": {
+  "base": "T_City_25.jpg",
+  "normal": "T_City_26.jpg",
+  "emissive": "T_City_27.jpg",
+  "mr": null,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 0.55,
   "mode": "OPAQUE",
   "cut": 0.5,
   "two": false,
@@ -425,7 +425,7 @@
   "vcol": true
  },
  "M_City_25": {
-  "base": "T_City_36.png",
+  "base": "T_City_36.jpg",
   "normal": null,
   "emissive": null,
   "mr": null,
@@ -434,7 +434,7 @@
    1,
    1
   ],
-  "rough": 0.85,
+  "rough": 0.9,
   "metal": 0,
   "mode": "OPAQUE",
   "cut": 0.5,
@@ -451,7 +451,7 @@
    1,
    1
   ],
-  "rough": 0.25,
+  "rough": 0.22,
   "metal": 0.1,
   "mode": "OPAQUE",
   "cut": 0.5,
@@ -468,7 +468,7 @@
    1,
    1
   ],
-  "rough": 0.7,
+  "rough": 1,
   "metal": 0,
   "mode": "OPAQUE",
   "cut": 0.5,
@@ -476,7 +476,75 @@
   "vcol": true
  },
  "M_City_28": {
-  "base": "T_City_40.png",
+  "base": "T_City_40.jpg",
+  "normal": null,
+  "emissive": null,
+  "mr": null,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.8,
+  "metal": 0,
+  "mode": "OPAQUE",
+  "cut": 0.5,
+  "two": false,
+  "vcol": true
+ },
+ "M_City_29": {
+  "base": "T_City_41.png",
+  "normal": null,
+  "emissive": null,
+  "mr": null,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.85,
+  "metal": 0,
+  "mode": "OPAQUE",
+  "cut": 0.5,
+  "two": false,
+  "vcol": true
+ },
+ "M_City_30": {
+  "base": "T_City_42.jpg",
+  "normal": null,
+  "emissive": "T_City_43.jpg",
+  "mr": null,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.25,
+  "metal": 0.1,
+  "mode": "OPAQUE",
+  "cut": 0.5,
+  "two": false,
+  "vcol": true
+ },
+ "M_City_31": {
+  "base": "T_City_44.jpg",
+  "normal": null,
+  "emissive": null,
+  "mr": null,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.7,
+  "metal": 0,
+  "mode": "OPAQUE",
+  "cut": 0.5,
+  "two": false,
+  "vcol": true
+ },
+ "M_City_32": {
+  "base": "T_City_45.png",
   "normal": null,
   "emissive": null,
   "mr": null,
@@ -492,8 +560,8 @@
   "two": true,
   "vcol": true
  },
- "M_City_29": {
-  "base": "T_City_41.png",
+ "M_City_33": {
+  "base": "T_City_46.png",
   "normal": null,
   "emissive": null,
   "mr": null,
@@ -509,8 +577,8 @@
   "two": false,
   "vcol": true
  },
- "M_City_30": {
-  "base": "T_City_42.jpg",
+ "M_City_34": {
+  "base": "T_City_47.jpg",
   "normal": null,
   "emissive": null,
   "mr": null,
@@ -526,8 +594,8 @@
   "two": false,
   "vcol": true
  },
- "M_City_31": {
-  "base": "T_City_43.jpg",
+ "M_City_35": {
+  "base": "T_City_48.jpg",
   "normal": null,
   "emissive": null,
   "mr": null,
@@ -543,7 +611,7 @@
   "two": false,
   "vcol": true
  },
- "M_City_32": {
+ "M_City_36": {
   "base": null,
   "normal": null,
   "emissive": null,
@@ -560,8 +628,8 @@
   "two": true,
   "vcol": true
  },
- "M_City_33": {
-  "base": "T_City_44.jpg",
+ "M_City_37": {
+  "base": "T_City_39.jpg",
   "normal": null,
   "emissive": null,
   "mr": null,
@@ -577,74 +645,6 @@
   "two": false,
   "vcol": true
  },
- "M_City_34": {
-  "base": "T_City_45.jpg",
-  "normal": null,
-  "emissive": null,
-  "mr": null,
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "rough": 0.95,
-  "metal": 0,
-  "mode": "OPAQUE",
-  "cut": 0.5,
-  "two": false,
-  "vcol": true
- },
- "M_City_35": {
-  "base": "T_City_46.jpg",
-  "normal": null,
-  "emissive": null,
-  "mr": null,
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "rough": 0.95,
-  "metal": 0,
-  "mode": "OPAQUE",
-  "cut": 0.5,
-  "two": false,
-  "vcol": true
- },
- "M_City_36": {
-  "base": "T_City_47.jpg",
-  "normal": null,
-  "emissive": null,
-  "mr": null,
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "rough": 0.6,
-  "metal": 0,
-  "mode": "OPAQUE",
-  "cut": 0.5,
-  "two": true,
-  "vcol": true
- },
- "M_City_37": {
-  "base": "T_City_48.jpg",
-  "normal": null,
-  "emissive": null,
-  "mr": null,
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "rough": 0.4,
-  "metal": 0,
-  "mode": "OPAQUE",
-  "cut": 0.5,
-  "two": true,
-  "vcol": true
- },
  "M_City_38": {
   "base": "T_City_49.jpg",
   "normal": null,
@@ -655,11 +655,11 @@
    1,
    1
   ],
-  "rough": 0.4,
+  "rough": 0.95,
   "metal": 0,
   "mode": "OPAQUE",
   "cut": 0.5,
-  "two": true,
+  "two": false,
   "vcol": true
  },
  "M_City_39": {
@@ -672,11 +672,11 @@
    1,
    1
   ],
-  "rough": 0.4,
+  "rough": 0.95,
   "metal": 0,
   "mode": "OPAQUE",
   "cut": 0.5,
-  "two": true,
+  "two": false,
   "vcol": true
  },
  "M_City_40": {
@@ -689,7 +689,7 @@
    1,
    1
   ],
-  "rough": 0.4,
+  "rough": 0.6,
   "metal": 0,
   "mode": "OPAQUE",
   "cut": 0.5,
@@ -808,7 +808,7 @@
    1,
    1
   ],
-  "rough": 0.5,
+  "rough": 0.4,
   "metal": 0,
   "mode": "OPAQUE",
   "cut": 0.5,
@@ -816,6 +816,74 @@
   "vcol": true
  },
  "M_City_48": {
+  "base": "T_City_59.jpg",
+  "normal": null,
+  "emissive": null,
+  "mr": null,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4,
+  "metal": 0,
+  "mode": "OPAQUE",
+  "cut": 0.5,
+  "two": true,
+  "vcol": true
+ },
+ "M_City_49": {
+  "base": "T_City_60.jpg",
+  "normal": null,
+  "emissive": null,
+  "mr": null,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4,
+  "metal": 0,
+  "mode": "OPAQUE",
+  "cut": 0.5,
+  "two": true,
+  "vcol": true
+ },
+ "M_City_50": {
+  "base": "T_City_61.jpg",
+  "normal": null,
+  "emissive": null,
+  "mr": null,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4,
+  "metal": 0,
+  "mode": "OPAQUE",
+  "cut": 0.5,
+  "two": true,
+  "vcol": true
+ },
+ "M_City_51": {
+  "base": "T_City_62.jpg",
+  "normal": null,
+  "emissive": null,
+  "mr": null,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.5,
+  "metal": 0,
+  "mode": "OPAQUE",
+  "cut": 0.5,
+  "two": true,
+  "vcol": true
+ },
+ "M_City_52": {
   "base": null,
   "normal": null,
   "emissive": null,
@@ -833,10 +901,10 @@
   "vcol": true
  },
  "CarBody": {
-  "base": "T_SK_Altroz_59.png",
+  "base": "T_SK_Altroz_63.png",
   "normal": null,
-  "emissive": "T_SK_Altroz_60.jpg",
-  "mr": "T_SK_Altroz_61.jpg",
+  "emissive": "T_SK_Altroz_64.jpg",
+  "mr": "T_SK_Altroz_65.jpg",
   "color": [
    1,
    1,
@@ -867,7 +935,7 @@
   "vcol": false
  },
  "CarWheel": {
-  "base": "T_Wheel_64.jpg",
+  "base": "T_Wheel_69.jpg",
   "normal": null,
   "emissive": null,
   "mr": null,
@@ -881,6 +949,23 @@
   "mode": "OPAQUE",
   "cut": 0.5,
   "two": false,
+  "vcol": false
+ },
+ "M_Kwid": {
+  "base": "T_Traffic_67.png",
+  "normal": null,
+  "emissive": null,
+  "mr": null,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.3,
+  "metal": 0.1,
+  "mode": "MASK",
+  "cut": 0.2,
+  "two": true,
   "vcol": false
  },
  "M_Traffic": {
@@ -901,7 +986,7 @@
   "vcol": true
  },
  "M_Leaves": {
-  "base": "T_Tree_63.png",
+  "base": "T_Tree_68.png",
   "normal": null,
   "emissive": null,
   "mr": null,
