@@ -1,1 +1,63 @@
-# pune-street-racing-simulation
+# Pune Street Drive: Viman Nagar
+
+Two builds share one map file, `shared/viman_nagar.json`.
+
+| Build | State |
+|---|---|
+| `web/` browser game | Playable and tested headlessly. Free drive, time trial, race, replay, four weathers. |
+| `ue5/` Unreal Engine 5.5 project | C++ source, config, assets and setup script. **Never opened or compiled**: no Unreal Engine was available. Expect to fix some errors on first build. No packaged .exe. |
+
+## Play the browser build
+`python3 play.py`, in Chrome, Edge or Firefox with a graphics card. (Opening index.html directly does not work: browsers block modules from files.)
+
+Keys: W/S or up/down throttle and brake (hold brake to reverse), A/D steer, Space handbrake, C camera, L lights, R recover, Esc pause. The rest are listed in the pause menu.
+
+## Set up the Unreal project (Windows)
+1. Install Unreal Engine 5.5 and Visual Studio 2022 with "Game development with C++".
+2. Right-click `ue5/PuneStreetDrive.uproject` > Generate Visual Studio project files. Build *Development Editor / Win64*, then open the project. A missing-map warning is expected the first time.
+3. Tools > Execute Python Script > `Content/Python/setup_project.py`. It imports the models, builds materials, enables Nanite and creates `/Game/Maps/VimanNagar`. Read the Output Log: it reports anything it could not match.
+4. Check `SK_Altroz`: it must face +X and have a Physics Asset with one box on `Root` and no wheel bodies.
+5. Open the map and press Play. Package with Platforms > Windows > Package Project.
+
+Keys: W/S, A/D, Space, C camera, L lights, Z/X indicators, Q/E gears, R recover, T weather, M menu, Enter.
+
+Not in the Unreal version yet: sound, replay, cinematic replay cameras, settings screen, pedestrians, cockpit interior, working signal lamps, puddles and rain particles, road-rule scoring. All of these except a true cinematic camera path exist in the browser build.
+
+## Structure
+- `web/js`: physics (240 Hz car model), world (map and collision), ai, city (geometry), textures, vehicles, carview, traffic, env (weather), audio, main (modes, HUD, menus)
+- `ue5/Source/PuneStreetDrive`: MapSubsystem, VehiclePawn, AIDriver, GameMode, Traffic, Weather, HUD
+- `tools`: fetch_overture.py > bake_map.py > (web) > export_ue_assets.cjs > pack_ue_assets.py; build_car.py makes the car
+- `tests`: `node tests/physics.test.mjs`; `node tests/game.test.cjs race|free|ui` (needs Playwright; set CHROME to your browser path)
+
+## Geography: what is real and what is not
+Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
+
+**From open data (Overture Maps 2026-12-16):** road centrelines, names, one-way flags, building footprints, most signal locations. Not surveyed on site.
+
+**Inferred**
+- 10 Biz Park's footprint (absent from the open data; placed from its mapped driveway and your photo) and its height of six storeys (sources disagree)
+- Nearly all building heights: only 83 of 10,816 buildings carry a height or floor count
+- Road and footpath widths; the signal at Datta Mandir Chowk, placed from your photo
+
+**Invented, for atmosphere**
+- Facades, shop names and signs, trees, lamps, poles, walls, parked vehicles, potholes, patches, breakers, bus stops, stalls, and where direction boards stand. Marathi sign text needs a native reader's check.
+
+**Missing**
+- Terrain height (the world is flat) and flyover or underpass levels
+- 335,082 square metres of airport and military land, left out on purpose
+
+## Missing assets
+- A licensed Altroz model. The current body is a generated approximation textured from your reference sheet: confirm you hold the rights to that image and to the Tata name and badge before any release. Replace it with Settings > Import GLB (web) or `SK_Altroz` (Unreal; bones Root, Wheel_FL, Wheel_FR, Wheel_RL, Wheel_RR).
+- Scanned street materials, real facade photography, tree and pedestrian models. These are the main gap to photorealism.
+- Recorded engine and street sound. The web audio is synthesised.
+- Manufacturer data for gear ratios, centre of mass, springs and tyres: estimated.
+
+## Phase status
+1. 10 Biz Park section, car, cameras: done in the browser build
+2. Wider map, traffic, signals: done in the browser build
+3. Racing and AI: done in the browser build
+4. Weather, night, sound: done in the browser build
+5. Optimisation and packaging: open. Frame rate has not been measured on a real graphics card
+
+## Licences
+Map data (c) OpenStreetMap contributors, Overture Maps Foundation; buildings also from Microsoft and Google Open Buildings; ODbL 1.0. three.js: MIT. Mukta and Saira Semi Condensed: SIL OFL 1.1. No Google Maps imagery or data is used. Unofficial prototype, not affiliated with Tata Motors or 10 Biz Park.

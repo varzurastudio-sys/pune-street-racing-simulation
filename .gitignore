@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+# Packages and caches
+node_modules/
+__pycache__/
+*.pyc
+# Downloaded map extracts (tools/fetch_overture.py)
+data/
+!web/data/
+!ue5/Content/Data/
+*.parquet
+# Unreal and Visual Studio output
+ue5/Binaries/
+ue5/Build/
+ue5/DerivedDataCache/
+ue5/Intermediate/
+ue5/Saved/
+.vs/
+*.sln
+.DS_Store
+*.zip

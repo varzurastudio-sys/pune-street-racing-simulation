@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Pune Street Drive</title>
+<meta name="claude:search" content="Pune Street Drive is a playable 3D driving and racing game set in Viman Nagar, Pune. You drive a red hatchback from 10 Biz Park on roads laid out from open map data, in free drive, time trial or a street race against five AI cars. It has cockpit and chase cameras, traffic, monsoon rain, night and golden hour. A browser racing sim with a photo-style HUD.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Mukta;src:url(assets/mukta-latin-600-normal.woff2);font-weight:400 700;unicode-range:U+0000-024F,U+2000-22FF}
+@font-face{font-family:Mukta;src:url(assets/mukta-devanagari-600-normal.woff2);font-weight:400 700;unicode-range:U+0900-097F,U+200C-200D,U+25CC}
+@font-face{font-family:"Saira Semi Condensed";src:url(assets/saira-semi-condensed-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:"Saira Semi Condensed";src:url(assets/saira-semi-condensed-latin-600-normal.woff2);font-weight:600}
+:root{color-scheme:dark;--red:#d3121e;--ink:#f6f3ee;--dim:#c5c0b8;--pane:rgba(16,15,16,.84)}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;overflow:hidden;background:#141213;color:var(--ink);font:16px/1.45 Mukta,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas#v{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.42) 100%)}
+b,.num{font-family:"Saira Semi Condensed",Mukta,sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0;border-radius:4px;min-height:44px;padding:0 18px;background:rgba(255,255,255,.12)}button:hover{background:rgba(255,255,255,.22)}:focus-visible{outline:3px solid #ffd34a;outline-offset:2px}
+.on{background:var(--ink)!important;color:#1a1617}.go{background:var(--red);font-size:20px;min-height:54px;padding:0 34px}.go:hover{background:#ee1f2c}
+[hidden]{display:none!important}
+#menu{position:fixed;inset:0;display:flex;align-items:stretch}
+#menu>div{width:min(470px,100%);padding:clamp(18px,4vh,44px) clamp(18px,3vw,44px);background:var(--pane);overflow:auto;display:flex;flex-direction:column;gap:18px;justify-content:center}
+h1{margin:0;font:600 clamp(36px,6vh,52px)/1 "Saira Semi Condensed",sans-serif}h1 small{display:block;font:600 21px/1.5 Mukta;color:var(--dim)}h2{margin:0 0 8px;font:600 17px/1.2 Mukta;color:var(--dim)}
+.modes{display:grid;gap:6px}.modes button{text-align:left;padding:9px 16px;height:auto;display:grid}.modes span{font-size:14px;opacity:.82}.modes strong{font-size:19px;line-height:1.25}
+.row{display:flex;flex-wrap:wrap;gap:6px}.row button{padding:0 13px;font-size:15px}.note{font-size:13px;color:var(--dim);margin:0}.note a{color:inherit}
+#load{position:fixed;inset:0;background:#141213;display:grid;place-content:center;gap:14px;text-align:center;padding:20px}#bar{height:5px;width:min(380px,80vw);background:#3a3334;margin:auto}#bar i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 5px rgba(0,0,0,.75)}
+#spd{position:absolute;right:26px;bottom:20px;width:250px;height:190px}#spd canvas{position:absolute;inset:0;width:100%;height:100%}#spd .num{position:absolute;right:20px;bottom:44px;font-size:92px;line-height:.8}#spd em{position:absolute;right:22px;bottom:12px;font-style:normal;font-size:17px}#gear{position:absolute;left:76px;bottom:26px;font-size:44px;line-height:1;color:#ffd34a}
+#mapw{position:absolute;left:24px;bottom:22px;width:210px}#map{width:210px;height:210px;border-radius:50%;display:block;border:3px solid rgba(246,243,238,.85);background:#2b2c2d}#road{margin-top:6px;text-align:center;font-size:16px;line-height:1.2}
+#tl{position:absolute;left:26px;top:20px}#tl div{font-size:17px;line-height:1.3}#lap{font-size:44px!important;line-height:1!important}#tr{position:absolute;right:26px;top:18px;text-align:right}#pos{font-size:64px;line-height:.9}
+#msg{position:absolute;left:0;right:0;top:17%;text-align:center;font-size:28px;line-height:1.2;padding:0 16px}#big{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:130px;line-height:1}
+#cp{position:absolute;left:50%;top:22px;transform:translateX(-50%);text-align:center}#cp svg{width:52px;height:52px;display:block;margin:auto;filter:drop-shadow(0 1px 4px #000)}
+#tell{position:absolute;right:44px;bottom:206px;font-size:24px;display:flex;gap:12px}#tell span{opacity:.18}#tell .lit{opacity:1;color:#4dff78}#tell .h{color:#67b0ff}#tell .p{color:#ff5040}
+#pause,#res{position:fixed;inset:0;background:rgba(12,10,11,.6);display:grid;place-items:center;overflow:auto;padding:16px}.card{background:#1b1819;padding:26px;border-radius:6px;width:min(800px,100%);display:grid;gap:18px}.card h3{margin:0;font-size:32px;line-height:1.1}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:14px 28px}.set label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:16px;min-height:44px}.set select,.set input[type=file]{background:#332e2f;border:0;border-radius:4px;min-height:44px;padding:8px 10px;max-width:190px;font-size:16px}.set input[type=range]{width:170px;accent-color:var(--red)}.set input[type=checkbox]{width:24px;height:24px;accent-color:var(--red)}
+kbd{font:600 14px "Saira Semi Condensed";background:#3a3435;padding:2px 7px;border-radius:3px}#keys{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px}
+#res table{width:100%;border-collapse:collapse;font-size:18px}#res td{padding:7px 4px;border-bottom:1px solid #3a3435}#res td:last-child{text-align:right}.me{color:#ffd34a}
+#touch{position:fixed;inset:auto 0 0;display:none;justify-content:space-between;padding:14px;pointer-events:none}#touch div{display:flex;gap:10px}#touch button{pointer-events:auto;width:72px;height:72px;font-size:24px;padding:0;background:rgba(20,18,19,.55);touch-action:none}
+#mini{position:fixed;top:14px;right:14px;display:none;gap:8px}#mini button{background:rgba(20,18,19,.55)}
+@media(pointer:coarse){#touch.play{display:flex}#mini.play{display:flex}#spd{bottom:96px;transform:scale(.72);transform-origin:100% 100%;right:10px}#mapw{bottom:100px;transform:scale(.58);transform-origin:0 100%;left:12px}#tr{top:70px}#tell{display:none}}
+@media(max-width:700px){#big{font-size:90px}#lap{font-size:32px!important}#menu>div{justify-content:flex-start}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head><body>
+<canvas id="v" tabindex="0" aria-label="Game view"></canvas><div id="vig"></div>
+<div id="hud" hidden>
+ <div id="tl"><div id="lap" class="num"></div><div id="lapn"></div><div id="best"></div></div><div id="tr"><b id="pos"></b><div id="posn"></div></div>
+ <div id="cp" hidden><svg viewBox="0 0 48 48"><path id="arr" d="M24 5 40 41 24 32 8 41Z" fill="#f6f3ee"/></svg><b id="cpd"></b></div><div id="msg" role="status"></div><b id="big"></b>
+ <div id="mapw"><canvas id="map" width="420" height="420"></canvas><div id="road"></div></div>
+ <div id="tell"><span id="tL">◀</span><span id="tP" class="p">Ⓟ</span><span id="tH" class="h">≣</span><span id="tR">▶</span></div>
+ <div id="spd"><canvas id="dial" width="500" height="380"></canvas><b id="gear"></b><b class="num" id="kmh">0</b><em>km/h</em></div></div>
+<div id="menu" hidden><div>
+ <h1>Pune Street Drive<small>विमाननगर, पुणे</small></h1>
+ <div><h2>Mode</h2><div class="modes" id="modes"></div></div>
+ <div><h2>Conditions</h2><div class="row" id="wx"></div></div>
+ <div id="lapsw"><h2>Laps</h2><div class="row" id="laps"></div></div>
+ <div class="row"><button class="go" id="go">Start engine</button><button id="mset" style="min-height:54px">Settings and keys</button></div>
+ <p class="note">Races run on a fictional closed course. Roads and building outlines © OpenStreetMap contributors via Overture Maps, ODbL. Unofficial fan prototype, not affiliated with Tata Motors or 10 Biz Park.</p></div></div>
+<div id="pause" hidden><div class="card" role="dialog" aria-label="Paused"><h3 id="pt">Paused</h3><div class="row" id="pb"><button class="go" id="resume">Resume</button><button id="restart">Restart</button><button id="replay">Replay last 90 s</button><button id="quit">Main menu</button></div>
+ <div class="set">
+ <label>Graphics<select id="s-q"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+ <label>Hold 60 FPS by lowering resolution<input type="checkbox" id="s-dyn"></label>
+ <label>Camera<select id="s-cam"></select></label><label>Field of view<input type="range" id="s-fov" min="45" max="90"></label>
+ <label>Camera shake<input type="range" id="s-shake" min="0" max="150"></label><label>Gearbox<select id="s-gb"><option value="auto">Automatic shifts</option><option value="manual">Manual (Q / E)</option></select></label>
+ <label>Traffic density<input type="range" id="s-tr" min="0" max="90"></label><label>Volume<input type="range" id="s-vol" min="0" max="100"></label>
+ <label>Music<input type="checkbox" id="s-mus"></label><label>Show FPS<input type="checkbox" id="s-fps"></label>
+ <label>Use my licensed car model (.glb)<input type="file" id="s-glb" accept=".glb"></label><label>Imported model faces backwards<input type="checkbox" id="s-flip"></label></div>
+ <div id="keys"></div></div></div>
+<div id="res" hidden><div class="card" role="dialog" aria-label="Results"><h3 id="rt"></h3><table id="rb"></table><div class="row"><button class="go" id="again">Go again</button><button id="rrep">Watch replay</button><button id="rmenu">Main menu</button></div></div></div>
+<div id="touch"><div><button data-k="ArrowLeft" aria-label="Steer left">◀</button><button data-k="ArrowRight" aria-label="Steer right">▶</button></div><div><button data-k="Space" aria-label="Handbrake">Ⓟ</button><button data-k="ArrowDown" aria-label="Brake">▼</button><button data-k="ArrowUp" aria-label="Accelerate">▲</button></div></div>
+<div id="mini"><button data-t="KeyC">Camera</button><button data-t="Escape">Pause</button></div>
+<div id="load"><h1>Pune Street Drive</h1><div id="bar"><i></i></div><div id="lt">Loading map</div></div>
+<script type="module" src="js/main.js"></script></body></html>
