@@ -22,7 +22,9 @@ export class World {
     this.inc = this.nodes.map(() => []); for (const e of this.edges) { this.inc[e.a].push(e); this.inc[e.b].push(e); }
     this.circuit = flip(M.circuit); this.circuitEdges = new Set(M.circuitEdges);
     const wall = (p, closed, tag, t = 0) => { for (let k = 0; k < p.length - (closed ? 0 : 1); k++) { const a = p[k], b = p[(k + 1) % p.length]; this.solid.add(Math.min(a[0], b[0]) - 1.5, Math.min(a[1], b[1]) - 1.5, Math.max(a[0], b[0]) + 1.5, Math.max(a[1], b[1]) + 1.5, { a, b, r: t, tag }); } };
-    for (const b of M.buildings) wall(flip(b.p), 1, 0); wall(flip(M.biz.p), 1, 0);
+    for (const b of M.buildings) wall(flip(b.p), 1, 0); { const p = M.biz.p.map(q => [...q]), dx = Math.sin(M.biz.a) * 3.4, dy = -Math.cos(M.biz.a) * 3.4; for (const k of [0, 3]) { p[k][0] += dx; p[k][1] += dy; } wall(flip(p), 1, 0); }   // footprint plus the entrance steps
+    // median hedge on Airport New Road beside Symbiosis Law School
+    this.hedge = []; { const wy = this.edges.filter(e => e.n === 'Airport New Road' && e.o && e.p.some(p => p[0] > -232 && p[0] < -190 && -p[1] > 60 && -p[1] < 216)); for (let y = 30; y < 205; y += 4) { const xs = wy.map(e => { for (let i = 1; i < e.p.length; i++) { const a = e.p[i - 1], b = e.p[i], u = (-y - a[1]) / (b[1] - a[1]); if (u >= 0 && u <= 1) return a[0] + (b[0] - a[0]) * u; } }).filter(v => v !== undefined); if (xs.length > 1) this.hedge.push([(Math.min(...xs) + Math.max(...xs)) / 2, -y]); } wall(this.hedge, 0, 0, .3); }
     for (const w of M.walls) wall(flip(w), 0, 0, .12);
     this.barriers = M.barriers.map(flip); for (const w of this.barriers) wall(w, 0, 'race', .25);
     const B = M.meta.bounds; wall([[B[0], -B[1]], [B[2], -B[1]], [B[2], -B[3]], [B[0], -B[3]]], 1, 0, .3);

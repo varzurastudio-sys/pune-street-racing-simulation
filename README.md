@@ -35,7 +35,8 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
 **From open data (Overture Maps 2026-12-16):** road centrelines, names, one-way flags, building footprints, most signal locations. Not surveyed on site.
 
 **Inferred**
-- 10 Biz Park's footprint (absent from the open data; placed from its mapped driveway and your photo) and its height of six storeys (sources disagree)
+- 10 Biz Park's footprint (absent from the open data; placed from its mapped driveway). Its front and east side are modelled from your photos, which show six storeys. Metre heights are scaled from the photo. The west side is a mirror of the east, and the back is a guess
+- Symbiosis Law School: the outline is an unnamed building inside the mapped "Symbiosis International" plot. Its main front, facing Airport New Road, is modelled from your three photos. Metre heights, portico depth and the north, south and east window layouts are estimates
 - Nearly all building heights: only 83 of 10,816 buildings carry a height or floor count
 - Road and footpath widths; the signal at Datta Mandir Chowk, placed from your photo
 

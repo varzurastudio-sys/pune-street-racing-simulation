@@ -271,6 +271,12 @@ roadp=road.buffer(3);prepare(roadp);prepare(foot);prepare(fz)
 for _ in range(5200):
     q=Point(R.uniform(BB[0],BB[2]),R.uniform(BB[1],BB[3]))
     if not roadp.intersects(q) and not foot.contains(q) and not hit(q.buffer(1.6)) and not fz.contains(q): P['trees'].append([q.x,q.y,R.uniform(.6,1.5)])
+# forecourt trees seen in the owner's front photo of 10 Biz Park (local u along the front, v away from the road)
+_c,_s=math.cos(math.radians(ang)),math.sin(math.radians(ang)); _keep=lambda t:not(abs(_c*(t[0]-9)+_s*(t[1]-20))<17 and -33<-_s*(t[0]-9)+_c*(t[1]-20)<-21)
+P['trees']=[t for t in P['trees'] if _keep(t)]+[[round(9+_c*u+_s*25.6,2),round(20+_s*u-_c*25.6,2),k] for u,k in ((-4.4,.42),(2.7,.55),(9.4,.52),(15.8,.58))]
+# Symbiosis Law School: the unnamed footprint inside the "Symbiosis International" land-use plot; four storeys counted in the owner's photos
+_s=next(b for b in B if Polygon(b['p']).contains(Point(-143,65))); _s.update(t='symbiosis',n='Symbiosis Law School',h=17.4)
+P['trees']=[t for t in P['trees'] if not(-213<t[0]<-203 and 27<t[1]<100)]+[[-203.5+.112*(y-35),y,k] for y,k in ((35,.5),(41,.42),(47,.5),(84,.45),(91,.5),(98,.42))]
 # speed breakers: fictional positions beside junctions/school frontage
 for x,y in[(-70,-6),(150,-38),(205,-255),(140,-560),(-120,-757),(250,-795),(300,-1118)]:
     i=min((i for i,e in enumerate(edges) if e['c']=='tertiary'),key=lambda i:edges[i]['l'].distance(Point(x,y)));l=edges[i]['l'];s=l.project(Point(x,y));X,Y,a=off(l,s,0);P['humps'].append([X,Y,a,edges[i]['hw']])
