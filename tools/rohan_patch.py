@@ -123,4 +123,43 @@ def west_avenue(m):   # owner's two photos at "213 West Ave". Camelot and the fr
     kill=[(255.23,-124.95),(266.15,-103.76),(271.19,-94.91),(276.54,-85.5),(284.35,-77.47),(280.65,-78.27)]
     m['trees']=[t for t in m['trees'] if not any(abs(t[0]-x)<.1 and abs(t[1]-y)<.1 for x,y in kill)]+[[280.65,-78.27,.5],[274.1,-92.2,.72],[258.4,-128.2,1.45,9.5],[260.6,-126.0,.7],[256.6,-131.0,.75],[268.5,-114.2,.9],[274.5,-115.4,1.0],[282,-114.5,1.1],[289,-113,1.05]]
     m['parked']+=[[277.5,-88.2,1.053,'c']]
-def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m);symbiosis_side(m);corner_plot(m);rohan_corner(m);west_avenue(m)
+def north_road(m):   # owner's photo: West Avenue goes on north past the bend, wide, between the walled plot and a red sheet fence. Widths and both tanks' places are by eye
+    from shapely.geometry import MultiPolygon,box
+    from shapely.ops import unary_union,linemerge
+    R2=lambda q:[round(q[0],2),round(q[1],2)];rings=lambda g:[[[R2(q) for q in r.coords[:-1]] for r in(p.exterior,*p.interiors)] for p in(g.geoms if hasattr(g,'geoms') else [g]) if p.geom_type=='Polygon' and p.area>.3];poly=lambda L:unary_union([_P(r[0],r[1:]).buffer(0) for r in L]);lines=lambda g:[l for l in(g.geoms if hasattr(g,'geoms') else [g]) if l.geom_type=='LineString' and l.length>.4]
+    E=[e for e in m['edges'] if e['p'][0]==[277.55,-60.36] and e['c']=='residential' or e['p'][0]==[312.56,49.54] and e['c']=='residential'];assert len(E)==2
+    for e in E:e.update(w=5.5,f=2,c='tertiary',n='West Avenue')
+    c=_L(E[0]['p']+E[1]['p'][1:]);new=c.buffer(5.5,cap_style=2);R=poly(m['road']).union(new);band=c.buffer(7.5,cap_style=2).difference(R)
+    circ=_L(m['circuit']+m['circuit'][:1]).buffer(6);old=[_L(k) for k in m['kerb']];cut=new.buffer(.01)     # existing pieces stay separate, so the camera can still cull them
+    m['foot']=[q for r in m['foot'] for q in (rings(_P(r[0],r[1:]).buffer(0).difference(new)) if _P(r[0]).intersects(cut) else [r])]+rings(band.difference(poly(m['foot'])));m['road']+=rings(new.difference(poly(m['road'])))
+    K=[l for k in old for l in lines(k.difference(new.buffer(.2)))];g=R.boundary.intersection(band.buffer(.15));K+=lines(linemerge(g) if g.geom_type!='LineString' else g);m['kerb']=[[R2(q) for q in l.coords] for l in K]
+    side=lambda d,a,b:[R2(q) for q in max(lines(c.parallel_offset(abs(d),'left' if d>0 else 'right',join_style=2).intersection(box(200,a,400,b))),key=lambda l:l.length).coords]
+    up=lambda L:L if L[0][1]<L[-1][1] else L[::-1]
+    P=m['plot'];ow=P['wall'];oh=P['hoarding'];w=up(side(7.8,-51.6,60));south=[[268.0,-51.15],w[0]];h=up(side(-8.2,-50,41))[::-1]+[[287.9,-66.5]]
+    gone=[ow[-1],oh];m['walls']=[l for l in m['walls'] if l not in gone]+[south,w,h];P['lines']=[l for l in P['lines'] if l not in gone]+[south,w,h];P['wall']=ow[:-1]+[south,w];P['hoarding']=h
+    at=lambda x,y:next(b for b in m['buildings'] if _P(b['p']).contains(_Pt(x,y)))
+    at(277,-35.7).update(t='pavilion',h=3.2);T=[[*P.pop('tank')[:2],8.2,16.5],[296.0,88.0,6.5,17.5]];P['tanks']=T;at(277,34)['h']=16.5
+    m['buildings'].append(dict(p=[R2((T[1][0]+4.6*x,T[1][1]+4.6*y)) for x,y in((-1,-1),(1,-1),(1,1),(-1,1))],h=17.5,t='tank',s=0,e=0,n='Second water tank (placed by eye)'))
+    for b in m['barriers']:
+        if b[0]==[275.83,-54.41]:b[:]=[south[1]]+b+[[288.2,-59.6]]
+    wide=c.buffer(8.6);t2=_Pt(*T[1][:2]).buffer(8.5);far=lambda t:not wide.contains(_Pt(t[:2])) and not t2.contains(_Pt(t[:2]))
+    for k in('trees','poles','parked','stalls'):m[k]=[t for t in m[k] if far(t)]
+    import math
+    def pt(s,d):
+        a,b=c.interpolate(s),c.interpolate(s+.5);l=a.distance(b);x,y=(b.x-a.x)/l,(b.y-a.y)/l;return round(a.x-y*d,2),round(a.y+x*d,2),math.atan2(y,x)      # d to the left of travel north
+    for i,s in enumerate(range(16,160,27)):
+        x,y,a=pt(s,6.6);m['lamps'].append([x,y,round(a-math.pi/2,2),1]);x,y,a=pt(s+13,-6.6);m['lamps'].append([x,y,round(a+math.pi/2,2),1])
+    for s,d,k in((52,4.5,'a'),(96,-4.5,'c'),(102,-4.5,'c'),(108,-4.5,'a'),(84,4.5,'c')):x,y,a=pt(s,d);m['parked'].append([x,y,round(a if d>0 else a+math.pi,2),k])
+    for s,d,z,*H in((33,6.4,.6),(60,6.6,.55),(27,12.5,1.2),(44,12,1.0),(70,11,.95),(88,12,1.1),(74,-12.5,2.0,11),(82,-13.5,2.1,12),(24,-10.5,.55),(40,-10.2,.6)):x,y,_=pt(s,d);m['trees'].append([x,y,z,*H])
+def law_road(m):   # owner's two photos from the corner beside 10 Biz Park, looking west and east. The two mapped sheds become the shops, moved up to the footpath
+    O=(25.08,-19.55,.9885,-.1509);A=lambda s,k:[round(O[0]+O[2]*s-O[3]*k,2),round(O[1]+O[3]*s+O[2]*k,2)];q=lambda a,b,c,d:[A(a,c),A(b,c),A(b,d),A(a,d)]
+    shop=[9.5,17.5,8,14.5];grey=[19,33.5,8.4,14.5]
+    for (x,y),r,n in(((38,-5),shop,'Dental shop (placed by eye)'),((43.5,-6.4),grey,'Shuttered shops (placed by eye)')):next(b for b in m['buildings'] if _P(b['p']).contains(_Pt(x,y))).update(p=q(*r),t='lawshop',h=3.3,n=n)
+    S=lambda s,k,r=.7:[A(s-r,k-r),A(s+r,k-r),A(s+r,k+r),A(s-r,k+r),A(s-r,k-r)]
+    low=[[5.6,7.6,-9.2,0],[18.6,21.0,-9.2,1],[24.4,27.0,-9.2,1]];L=[[A(5.7,7.24),A(9.3,7.6)],[A(33.6,7.6),A(35.1,7.24)],[A(7.6,-9.6),A(9.9,-9.6)],[A(16.1,-9.6),A(18.4,-9.6)],S(22.7,-9.4,1),[A(28.5,-11.4),A(32,-11.4)]]+[[A(a,k),A(b,k)] for a,b,k,_ in low]
+    m['walls']=[w for w in m['walls'] if not(w[0] in([29.84,-12.94],[44.44,-29.84]))]+L
+    m['law']=dict(o=list(O),shop=shop,grey=grey,portal=[13,-9],low=low,kiosk=[22.7,-9.4],board=[27.8,-8.2],canopy=[30.2,-10.4],apron=q(5.5,27.2,-9.3,-7.05),shed=[27.2,36,-23,-15.2,20.0],lines=L)
+    z=_P(q(4,36,6.6,20));z2=_P(q(5,33,-13,-6.2));z3=_P(q(43,73,8,16))
+    m['trees']=[t for t in m['trees'] if not any(p.contains(_Pt(t[:2])) for p in(z,z2,z3))]+[[*A(s,k),w,*h] for s,k,w,*h in((22,17,2,12.5),(29.5,16.8,2.1,13.5),(21.4,6.5,.5),(46,11.5,1.9,12.5),(53,12.5,2.1,13.5),(60,11.5,2,13),(67,12,1.9,12),(24.8,-11.2,.75),(18.3,-11.8,.6))]
+    m['parked']=[t for t in m['parked'] if not _P(q(5,28,-8,-4)).contains(_Pt(t[:2]))]+[[*A(24.5,3.9),-.15,'a'],[*A(21.6,6.2),1.42,'s']]
+def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m);symbiosis_side(m);corner_plot(m);rohan_corner(m);west_avenue(m);north_road(m);law_road(m)

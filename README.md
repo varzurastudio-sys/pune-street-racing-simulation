@@ -26,7 +26,7 @@ Not in the Unreal version yet: sound, replay, cinematic replay cameras, settings
 ## Structure
 - `web/js`: physics (240 Hz car model), world (map and collision), ai, city (geometry), textures, vehicles, carview, traffic, env (weather), audio, main (modes, HUD, menus)
 - `ue5/Source/PuneStreetDrive`: MapSubsystem, VehiclePawn, AIDriver, GameMode, Traffic, Weather, HUD
-- `tools`: fetch_overture.py > bake_map.py > (web) > export_ue_assets.cjs > pack_ue_assets.py; build_car.py makes the player's car, build_kwid.py the traffic car; rohan_patch.py is applied by bake_map.py
+- `tools`: fetch_overture.py > bake_map.py > (web) > export_ue_assets.cjs > pack_ue_assets.py; build_car.py makes the player's car, build_kwid.py the traffic car, build_bus.py the city bus; rohan_patch.py is applied by bake_map.py
 - `tests`: `node tests/physics.test.mjs`; `node tests/game.test.cjs race|free|ui` (needs Playwright; set CHROME to your browser path)
 
 ## Geography: what is real and what is not
@@ -40,6 +40,13 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
 - Rohan Mithila: outlines and names are from OpenStreetMap. The front on Airport New Road (block 2) is modelled from your two photos; that the photos show this block is inferred from the hedged median and the corner. The exact bay pattern, all other sides, the fence line and the gate cabin's position are estimates. Block 1 uses the same style without a photo. The building mapped as "Upper Parijat" on Symbiosis Law School Road is also built as Rohan Mithila, on your identification; the matching block opposite joins four small mapped footprints into one, and the block west of that joins two more
 - Flats and shops opposite 10 Biz Park: the outline is mapped. The front is a likeness modelled by eye from your Street View screenshot, with ten residential storeys counted above the shops. Metre heights, the number of towers across the front, and all other sides are estimates. Shop names and the bank are fictional
 - Airport New Road / Symbiosis Law School Road junction, west side: the curved flats over shops and the glass office are likenesses modelled by eye from your Street View screenshot, on mapped outlines. The shop podium's outline, the office height (28 m), and the sides not in the photo are estimates. Shop names are fictional
+- West Avenue north of the bend: the mapped road is a narrow unnamed street; its name, 11 m width, footpaths, wall, red
+  fence, lamps and pavilion follow your Street View screenshot by eye
+- Symbiosis Law School Road beside 10 Biz Park (dental shop corner): the shops use two mapped sheds moved up to the
+  footpath, by eye from your two screenshots. The society gate's full name is not readable there, so it says only NIRVANA.
+  Shop, gym and clinic names are fictional
+- City bus: 9.5 m long, scaled from your sheet, which shows only the door side. The right side is the same picture with the
+  doors replaced by windows
 - West Avenue near the bend, by eye from your two Street View screenshots: Camelot uses its mapped outline, but its height,
   hidden sides and the exact gate position are estimates. The unfinished concrete frame is put on the mapped block at the
   bend because the view lines up; that match is not confirmed. The white shop-and-flats block is **not on the map**: its
@@ -48,8 +55,8 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
   positions and heights, fence line, planters and gate cabin are modelled by eye from your Street View screenshot, and
   trees hide most of the east side. The boards on the corner carry fictional names
 - Walled corner plot at the east junction of Symbiosis Law School Road: a likeness modelled by eye from your Street View
-  screenshot. The junction was identified from the road layout and the road name painted on the image. The overhead water
-  tank's position and 21 m height are inferred (it replaces a mapped building of unknown type), and the gate position, wall
+  screenshot. The junction was identified from the road layout and the road name painted on the image. The two water
+  tanks' positions and sizes are by eye (the first replaces a mapped building of unknown type), and the gate position, wall
   height, hall roofs and the red hoarding's length are estimates
 - Nearly all building heights: only 83 of 10,816 buildings carry a height or floor count
 - Road and footpath widths; the signal at Datta Mandir Chowk, placed from your photo
@@ -63,7 +70,7 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
 
 ## Missing assets
 - A licensed Altroz model. The current body is a generated approximation textured from your reference sheet: confirm you hold the rights to that image and to the Tata name and badge before any release. Replace it with Settings > Import GLB (web) or `SK_Altroz` (Unreal; bones Root, Wheel_FL, Wheel_FR, Wheel_RL, Wheel_RR).
-- Rights to the Renault Kwid and Bajaj RE names and badges, and to the Kwid sheet its texture is made from: confirm before any release. In Unreal the traffic Kwid is white only
+- Rights to the Renault Kwid, Bajaj RE, Olectra, BYD and PMPML names and badges, and to the Kwid and bus sheets their textures are made from: confirm before any release. In Unreal the traffic Kwid is white only
 - Scanned street materials, real facade photography, tree and pedestrian models. These are the main gap to photorealism.
 - Recorded engine and street sound. The web audio is synthesised.
 - Manufacturer data for gear ratios, centre of mass, springs and tyres: estimated.

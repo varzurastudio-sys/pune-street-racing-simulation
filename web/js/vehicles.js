@@ -1,4 +1,4 @@
-// Original low-poly traffic: auto-rickshaw (auto.js), scooter, motorcycle, PMPML-style city bus, pedestrians.
+// Original low-poly traffic: auto-rickshaw (auto.js), scooter, motorcycle, pedestrians. The car and the bus are textured GLBs.
 import * as T from 'three'; import { buildAuto } from './auto.js'; import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js'; import { mergeVertices } from '../lib/addons/utils/BufferGeometryUtils.js';
 const cache = {};
 class G {
@@ -25,7 +25,6 @@ const make = {
   scooterOnly: () => { const g = new G(); scoot(g, W); return g.done(); },
   scooter: () => { const g = new G(); scoot(g, W); rider(g, .84, -.2, [.25, .34, .5], BK, [.55, .18, .3]); return g.done(); },
   moto: () => { const g = new G(); g.wheel(0, .3, .66, .3, .09).wheel(0, .3, -.62, .3, .11).box(0, .48, 0, .14, .18, .3, [.12, .12, .13]).box(0, .8, .16, .14, .12, .26, W, .8, .9).box(0, .82, -.34, .13, .05, .4, BK).box(0, .7, .62, .05, .36, .05, CR).box(0, .98, .56, .33, .02, .02, BK).box(0, .9, .68, .1, .09, .05, HL).box(0, .78, -.76, .08, .04, .04, TL).box(.15, .4, -.4, .05, .05, .34, CR); rider(g, .86, -.14, [.62, .6, .55], [.35, .03, .03]); return g.done(); },
-  bus: () => { const R = [.62, .05, .06], g = new G(), L = 5.2; g.box(0, .95, 0, 1.2, .62, L, R).box(0, 2.02, 0, 1.19, .47, L - .02, GL, .985).box(0, 2.72, 0, 1.17, .24, L - .02, R, .95, .985).box(0, 2.98, -.4, .8, .07, 2.6, [.8, .8, .8]); for (const s of [1, -1]) { for (let i = 0; i < 7; i++) g.box(s * 1.185, 2.02, -4.6 + i * 1.5, .03, .48, .06, R); g.box(s * 1.21, 1.3, 0, .01, .09, L - .1, [.9, .85, .8]).wheel(s * 1.05, .48, 3.1, .48, .28).wheel(s * 1.05, .48, -2.9, .48, .3).box(s * .92, .82, L, .16, .1, .03, HL).box(s * 1.0, 1.05, -L, .1, .2, .03, TL).box(s * 1.36, 2.1, L - .05, .08, .2, .05, BK); } g.box(1.215, 1.6, 4.2, .01, 1.05, .5, [.05, .06, .07]).box(0, 2.05, L + .01, 1.08, .58, .02, GL).box(0, 2.74, L, .85, .13, .03, [.9, .45, .05]).box(0, .42, L, 1.15, .12, .04, BK); return g.done(); },
   body: () => { const g = new G(); g.box(0, 1.15, 0, .15, .31, .1, W, 1.2).box(.215, 1.13, .02, .042, .3, .05, W).box(-.215, 1.13, -.02, .042, .3, .05, W).box(.215, .8, .03, .035, .05, .04, [.32, .19, .12]).box(-.215, .8, -.03, .035, .05, .04, [.32, .19, .12]).add(new T.SphereGeometry(.115, 10, 8), [.32, .19, .12], 0, 1.64, .01).add(new T.SphereGeometry(.122, 10, 6, 0, 6.3, 0, 1.5), [.015, .012, .01], 0, 1.665, -.012); return g.done(); },
   leg: () => { const g = new G(); g.box(0, -.4, 0, .075, .42, .085, [.09, .1, .15]).box(0, -.8, .05, .07, .04, .13, BK); return g.done(); },
 };
@@ -38,7 +37,13 @@ export let kwidMat; export async function loadKwid() {
 diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, pm);
 #endif`).replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.a = 1.;'); };
 }
+// City bus: textured GLB built from the owner's sheet (tools/build_bus.py)
+export let busMat; export async function loadBus() {
+  const o = (await new GLTFLoader().loadAsync('assets/bus.glb')).scene.getObjectByName('Bus'); cache.bus = o.geometry; o.material.map.anisotropy = 8;
+  busMat = new T.MeshStandardMaterial({ name: 'M_Bus', map: o.material.map, roughness: .32, metalness: .1, side: T.DoubleSide, alphaTest: .3 });
+}
+export const matFor = (k, plain) => k === 'kwid' ? kwidMat : k === 'bus' ? busMat : plain;
 export const vehicleGeo = k => cache[k] ||= make[k]();
-export const DIM = { kwid: [1.87, .79], auto: [1.32, .66], scooter: [.8, .35], moto: [.9, .35], bus: [5.2, 1.2] };
+export const DIM = { kwid: [1.87, .79], auto: [1.32, .66], scooter: [.8, .35], moto: [.9, .35], bus: [4.75, 1.25] };
 export function lampGeo(k) { const [l, w] = DIM[k], o = w * .68, g = []; const y = { kwid: .84, bus: .85, scooter: .93, moto: .9, auto: .83 }[k] || .7; const add = (x, z, s, c, f) => { const q = new T.PlaneGeometry(s, s); if (!f) q.rotateY(Math.PI); q.translate(x, y, z); g.push([q, c]); }; const xs = w < .5 ? [0] : [-o, o]; for (const x of xs) { add(x, l + .06, .95, [1, .93, .78], 1); add(x, -l - .06, .6, [1, .05, .03], 0); }
   const p = [], u = [], c = []; for (const [q, k] of g) { const n = q.toNonIndexed(); p.push(...n.attributes.position.array); u.push(...n.attributes.uv.array); for (let i = 0; i < 6; i++) c.push(...k); } const r = new T.BufferGeometry(); r.setAttribute('position', new T.Float32BufferAttribute(p, 3)); r.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); r.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return r; }
