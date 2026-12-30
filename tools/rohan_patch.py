@@ -57,4 +57,18 @@ def opposite_biz_park(m):   # shop-and-flats block facing 10 Biz Park: mapped ou
     d=((F[1][0]-F[0][0])/80.8,(F[1][1]-F[0][1])/80.8);at=lambda s,k:(round(F[0][0]+d[0]*s+d[1]*k,2),round(F[0][1]+d[1]*s-d[0]*k,2))
     for s in(20,21,22.1,23,29,30.1,31,33.5,36,37,40.5,41.6,57,58,59.1,60,66,67.1): m['parked'].append([*at(s,4.6),1.44,'s'])
     for s in(8,70): m['parked'].append([*at(s,5.4),2.99,'c'])
-def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m)
+def junction(m):   # Airport New Road x Symbiosis Law School Road, west side: curved flats over shops (north), glass office (south)
+    import math
+    at=lambda *q:next(b for b in m['buildings'] if _P(b['p']).contains(_Pt(q)))
+    four=[at(-260,85),at(-262,50),at(-306,50),at(-300,105)]
+    arc=[[round(-255.5+12.3*math.cos(math.radians(a)),2),round(46.5+12.3*math.sin(math.radians(a)),2)] for a in range(-90,1,15)]
+    p=[[-317.86,38.11],[-284.87,36.11],*arc,[-239.6,101.2],[-249.0,114.8],[-278.41,116.95],[-310.82,119.4],[-311.86,108.5],[-320.03,108.36],[-325.6,49.4],[-317.2,48.6]]
+    m['buildings']=[b for b in m['buildings'] if not any(b is t for t in four)]+[dict(p=p,h=42.55,t='curved',s=0,e=0,n='Flats and shops, Airport New Road junction',towers=[b['p'] for b in four],court=[[-242.6,46],[-237.4,46],[-232.2,99],[-239.4,101]])]
+    at(-295,-46).update(t='glassbox',h=28.2,s=0,n='Glass office, Airport New Road junction')
+    f=_P(p);g=_P(at(-295,-46)['p']);c=_P(m['buildings'][-1]['court'])
+    m['trees']=[t for t in m['trees'] if min(f.distance(_Pt(t[:2])),g.distance(_Pt(t[:2])))>3 and not c.contains(_Pt(t[:2]))]
+    m['trees']=[[t[0],t[1],min(t[2],.55),*t[3:]] if -262<t[0]<-222 and 24<t[1]<112 else t for t in m['trees']]
+    y=49.0;k=0
+    while y<97:                                                    # two-wheelers nose-in to the shops
+        k+=1;y+=.95 if k%9 else 3.2;m['parked'].append([round(-239.0+(y-46)*.082,2),round(y,2),3.08,'s'])
+def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m)

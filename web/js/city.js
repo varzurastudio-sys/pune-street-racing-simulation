@@ -1,5 +1,5 @@
 // Static world built from the baked map: road surfaces, markings, buildings, 10 Biz Park, walls, vegetation, street furniture.
-import * as T from 'three'; import * as X from './textures.js'; import { buildRohan } from './rohan.js'; import { buildTowers } from './towers.js'; import { vehicleGeo, kwidMat } from './vehicles.js';
+import * as T from 'three'; import * as X from './textures.js'; import { buildRohan } from './rohan.js'; import { buildTowers } from './towers.js'; import { buildJunction } from './junction.js'; import { vehicleGeo, kwidMat } from './vehicles.js';
 const TILE = 240;
 export class Batch {          // merges geometry per material and per 240 m tile so the camera can cull it
   constructor(scene) { this.g = new Map(); this.scene = scene; this.groups = {}; }
@@ -66,7 +66,7 @@ export async function buildCity(scene, W, U, tick) {
   const mRoof = std({ roughness: .96, map: dt.map }, { cast: 1 }), mPlain = std({ roughness: .9 }, { cast: 1 }), sf = X.shopfront(), mShop = std({ ...sf, roughness: .6, emissive: 0xffffff, emissiveIntensity: 0 }), mSign = std({ map: X.signs(), roughness: .5, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 }, { cast: 1 }); mSign.emissiveMap = mSign.map; nightMats.push([mShop, .9], [mSign, .55]);
   const tint = [[1, .93, .82], [.96, .84, .72], [.93, .93, .9], [.98, .88, .62], [.82, .88, .9], [.95, .78, .68], [.88, .9, .78]], tanks = []; let shops = 0;
   for (const bd of M.buildings) {
-    if (bd.t === 'symbiosis' || bd.t.startsWith('rohan') || bd.t === 'towers') continue;   // built separately below
+    if (bd.t === 'symbiosis' || bd.t.startsWith('rohan') || ['towers', 'curved', 'glassbox'].includes(bd.t)) continue;   // built separately below
     const p = bd.p.slice(); let ar = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; ar += p[i][0] * q[1] - q[0] * p[i][1]; } if (ar < 0) p.reverse(); ar = Math.abs(ar) / 2;
     const m = F[bd.t][R() * F[bd.t].length | 0], h = bd.h, base = tint[R() * tint.length | 0], f = .82 + R() * .25, col = bd.t === 'glass' ? [.85 + R() * .3, .95, 1] : bd.t === 'shed' ? [.7, .75, .8].map(v => v * f) : base.map(v => v * f); let u = R() * 4 | 0; u /= 4;
     const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cy = p.reduce((s, q) => s + q[1], 0) / p.length;
@@ -136,7 +136,7 @@ export async function buildCity(scene, W, U, tick) {
     city.bizFront = L(0, -24); city.bizL = L;
   }
   // ---- Symbiosis Law School: outline from open data, elevation from the owner's three photos (main front on Airport New Road)
-  buildRohan({ B, M, X, T, std, nightMats, mPlain, mRoof }); buildTowers({ B, M, X, std, nightMats, mPlain, mFoot, mShop, mSign });
+  buildRohan({ B, M, X, T, std, nightMats, mPlain, mRoof }); buildTowers({ B, M, X, std, nightMats, mPlain, mFoot, mShop, mSign }); buildJunction({ B, M, X, std, nightMats, mPlain, mFoot, mShop, mSign });
   const sy = M.buildings.find(b => b.t === 'symbiosis'), mBas = std({ map: X.basalt(), roughness: .95 }, { cast: 1 }); if (sy) {
     const poly = sy.p.slice(); { let a = 0; for (let i = 0; i < poly.length; i++) { const q = poly[(i + 1) % poly.length]; a += poly[i][0] * q[1] - q[0] * poly[i][1]; } if (a < 0) poly.reverse(); }   // counter-clockwise: each edge runs left to right seen from outside
     let w = 0; for (let i = 1; i < poly.length; i++) if (poly[i][0] + poly[(i + 1) % poly.length][0] < poly[w][0] + poly[(w + 1) % poly.length][0]) w = i;
