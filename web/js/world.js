@@ -34,7 +34,7 @@ export class World {
     for (const [x, y, a, k] of M.parked) { const l = { c: 1.5, a: .9, s: .45 }[k], r = { c: .85, a: .62, s: .3 }[k], c = Math.cos(a) * l, s = Math.sin(a) * l; wall([[x - c, -(y - s)], [x + c, -(y + s)]], 0, 'free', r); }
     this.humps = M.humps.map(([x, y, a, w]) => ({ x, z: -y, c: Math.cos(a), s: -Math.sin(a), w })); for (const h of this.humps) this.bumps.add(h.x - 7, h.z - 7, h.x + 7, h.z + 7, h);
     this.potholes = M.potholes.map(([x, y, r]) => ({ x, z: -y, r, hole: 1 })); for (const h of this.potholes) this.bumps.add(h.x - 1, h.z - 1, h.x + 1, h.z + 1, h);
-    this.paved = ((M.plot || {}).shoulder || []).map(flip);   // extra tarmac beside the corner plot (drawn in plot.js)
+    this.paved = [...M.plot?.shoulder || [], ...M.west?.paved || []].map(flip);   // extra tarmac beside the roads (drawn in plot.js and westave.js)
     this.surface = this.surface.bind(this);
   }
   surface(x, z) {     // returns a shared object: copy what you keep

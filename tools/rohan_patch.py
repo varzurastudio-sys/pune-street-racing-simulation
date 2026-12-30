@@ -108,4 +108,19 @@ def rohan_corner(m):   # owner: the block on the corner opposite the walled plot
     m['trees']+=[list(t) for t in tall+low]
     P0,P1=S(11,-4.9),S(27,-4.9);bk=_L([P0,P1]);m['parked']=[p for p in m['parked'] if not(p[3]=='c' and bk.distance(_Pt(p[:2]))<1.5) and front.distance(_Pt(p[:2]))>3]
     m['parked']+=[[*S(14.6+i*.98,-5.1),round(1.386+math.pi/2,3),'s'] for i in range(12)]
-def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m);symbiosis_side(m);corner_plot(m);rohan_corner(m)
+def west_avenue(m):   # owner's two photos at "213 West Ave". Camelot and the frame use mapped outlines; the white shop block is not on the map and is placed by eye
+    A=lambda s,k:[round(278.3-.494*s+.87*k,2),round(-69.38-.87*s-.494*k,2)]            # s down the avenue from the bend, k to its east
+    at=lambda x,y:next(b for b in m['buildings'] if _P(b['p']).contains(_Pt(x,y)))
+    at(300,-65).update(t='frame',h=13.2,s=0);at(271,-142).update(t='camelot',h=15.6,s=0)
+    m['buildings'].append(dict(p=[[281.7,-85.2],[272.3,-102.2],[283.7,-108.5],[293.1,-91.5]],h=15.2,t='shopflats',s=0,e=0,n='Shops and flats (not on the map, placed by eye)'))
+    G=lambda t,k=0:[round(263.42-.221*t-.975*k,2),round(-117.79-.975*t+.221*k,2)]          # along the gate, north to south; k towards the road
+    F=lambda t,k:[round(281.7-.484*t-.875*k,2),round(-85.2-.875*t+.484*k,2)]                 # along the shop front, north to south
+    hoard=[[287.9,-66.5],[286.6,-74.0],[283.4,-80.3]];low=[hoard[-1],[281.9,-84.9]];back=[[276.7,-104.6],[270.4,-112.3]];garden=[G(4.9),[257.1,-123.9],[253.7,-132.2],[250.35,-140.4]]
+    L=[hoard,low,back,garden,[F(8,0),F(8,3.2),F(19.4,3.2),F(19.4,0)],[G(-10.4),G(-3.6)],[G(-4.4),G(-4.4,-1.5)],[G(3.6),G(4.9)],[G(4.2),G(4.2,-1.5)]]
+    m['walls']=[w for w in m['walls'] if not(abs(w[0][0]-282.72)<.1 and abs(w[0][1]+76.28)<.1)]+L
+    lane=lambda t,k:[round(252.21+.975*t+.221*k,2),round(-115.25-.221*t+.975*k,2)]
+    m['west']=dict(hoarding=hoard,low=low,back=back,garden=garden,gate=[G(-5.0),G(5.0)],paved=[[A(10,6.8),A(31.5,6.8),A(31.5,11.2),A(10,11.2)],[A(31.5,6.8),A(38.5,6.8),A(38.5,14),A(31.5,14)],[lane(6.5,-3.3),lane(22,-3.3),lane(22,3.3),lane(6.5,3.3)]],lines=L)
+    kill=[(255.23,-124.95),(266.15,-103.76),(271.19,-94.91),(276.54,-85.5),(284.35,-77.47),(280.65,-78.27)]
+    m['trees']=[t for t in m['trees'] if not any(abs(t[0]-x)<.1 and abs(t[1]-y)<.1 for x,y in kill)]+[[280.65,-78.27,.5],[274.1,-92.2,.72],[258.4,-128.2,1.45,9.5],[260.6,-126.0,.7],[256.6,-131.0,.75],[268.5,-114.2,.9],[274.5,-115.4,1.0],[282,-114.5,1.1],[289,-113,1.05]]
+    m['parked']+=[[277.5,-88.2,1.053,'c']]
+def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m);symbiosis_side(m);corner_plot(m);rohan_corner(m);west_avenue(m)

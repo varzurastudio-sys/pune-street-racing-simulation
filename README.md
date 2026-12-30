@@ -40,6 +40,10 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
 - Rohan Mithila: outlines and names are from OpenStreetMap. The front on Airport New Road (block 2) is modelled from your two photos; that the photos show this block is inferred from the hedged median and the corner. The exact bay pattern, all other sides, the fence line and the gate cabin's position are estimates. Block 1 uses the same style without a photo. The building mapped as "Upper Parijat" on Symbiosis Law School Road is also built as Rohan Mithila, on your identification; the matching block opposite joins four small mapped footprints into one, and the block west of that joins two more
 - Flats and shops opposite 10 Biz Park: the outline is mapped. The front is a likeness modelled by eye from your Street View screenshot, with ten residential storeys counted above the shops. Metre heights, the number of towers across the front, and all other sides are estimates. Shop names and the bank are fictional
 - Airport New Road / Symbiosis Law School Road junction, west side: the curved flats over shops and the glass office are likenesses modelled by eye from your Street View screenshot, on mapped outlines. The shop podium's outline, the office height (28 m), and the sides not in the photo are estimates. Shop names are fictional
+- West Avenue near the bend, by eye from your two Street View screenshots: Camelot uses its mapped outline, but its height,
+  hidden sides and the exact gate position are estimates. The unfinished concrete frame is put on the mapped block at the
+  bend because the view lines up; that match is not confirmed. The white shop-and-flats block is **not on the map**: its
+  position, size and rear are estimates, and its shop name is fictional
 - Rohan Mithila, corner block opposite that plot: identified by you; the outline is mapped. The balcony layout, tree
   positions and heights, fence line, planters and gate cabin are modelled by eye from your Street View screenshot, and
   trees hide most of the east side. The boards on the corner carry fictional names
