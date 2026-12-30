@@ -71,4 +71,11 @@ def junction(m):   # Airport New Road x Symbiosis Law School Road, west side: cu
     y=49.0;k=0
     while y<97:                                                    # two-wheelers nose-in to the shops
         k+=1;y+=.95 if k%9 else 3.2;m['parked'].append([round(-239.0+(y-46)*.082,2),round(y,2),3.08,'s'])
-def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m)
+def symbiosis_side(m):   # Symbiosis Law School, side on Symbiosis Law School Road, from the owner's photo
+    b=next(b for b in m['buildings'] if b['t']=='symbiosis');A,Z=[-200.92,29.37],[-127.54,21.26];Y=lambda x:round(21.98-.1515*(x+200),2)
+    W=lambda p,q:[[p,Y(p)],[q,Y(q)]];b.update(south=[A,Z],wallLine=[W(-198.0,-161.6),W(-152.4,-128.5)],gates=[[-206.2,Y(-206.2),-198.6,Y(-198.6)],[-161.0,Y(-161.0),-153.0,Y(-153.0)]])
+    m['walls']+=b['wallLine']
+    d=((Z[0]-A[0])/73.83,(Z[1]-A[1])/73.83);at=lambda s,k:[round(A[0]+d[0]*s+d[1]*k,2),round(A[1]+d[1]*s-d[0]*k,2)]
+    L=_L([(-207,22.3),(-130,10.8)]);m['trees']=[t for t in m['trees'] if L.distance(_Pt(t[:2]))>2.5]+[[*at(s,k),z] for s,k,z in((4.6,3.9,.5),(15.2,3.6,.34),(26.5,4.2,.68),(35,4.6,.72),(54,5,.6),(63,5.4,.5),(71,5.6,.66))]
+    m['parked']=[p for p in m['parked'] if not(-208<p[0]<-196 and 19<p[1]<23)]
+def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m);symbiosis_side(m)
