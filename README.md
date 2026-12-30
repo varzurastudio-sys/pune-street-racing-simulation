@@ -40,6 +40,10 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
 - Rohan Mithila: outlines and names are from OpenStreetMap. The front on Airport New Road (block 2) is modelled from your two photos; that the photos show this block is inferred from the hedged median and the corner. The exact bay pattern, all other sides, the fence line and the gate cabin's position are estimates. Block 1 uses the same style without a photo. The building mapped as "Upper Parijat" on Symbiosis Law School Road is also built as Rohan Mithila, on your identification; the matching block opposite joins four small mapped footprints into one, and the block west of that joins two more
 - Flats and shops opposite 10 Biz Park: the outline is mapped. The front is a likeness modelled by eye from your Street View screenshot, with ten residential storeys counted above the shops. Metre heights, the number of towers across the front, and all other sides are estimates. Shop names and the bank are fictional
 - Airport New Road / Symbiosis Law School Road junction, west side: the curved flats over shops and the glass office are likenesses modelled by eye from your Street View screenshot, on mapped outlines. The shop podium's outline, the office height (28 m), and the sides not in the photo are estimates. Shop names are fictional
+- Walled corner plot at the east junction of Symbiosis Law School Road: a likeness modelled by eye from your Street View
+  screenshot. The junction was identified from the road layout and the road name painted on the image. The overhead water
+  tank's position and 21 m height are inferred (it replaces a mapped building of unknown type), and the gate position, wall
+  height, hall roofs and the red hoarding's length are estimates
 - Nearly all building heights: only 83 of 10,816 buildings carry a height or floor count
 - Road and footpath widths; the signal at Datta Mandir Chowk, placed from your photo
 

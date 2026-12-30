@@ -78,4 +78,20 @@ def symbiosis_side(m):   # Symbiosis Law School, side on Symbiosis Law School Ro
     d=((Z[0]-A[0])/73.83,(Z[1]-A[1])/73.83);at=lambda s,k:[round(A[0]+d[0]*s+d[1]*k,2),round(A[1]+d[1]*s-d[0]*k,2)]
     L=_L([(-207,22.3),(-130,10.8)]);m['trees']=[t for t in m['trees'] if L.distance(_Pt(t[:2]))>2.5]+[[*at(s,k),z] for s,k,z in((4.6,3.9,.5),(15.2,3.6,.34),(26.5,4.2,.68),(35,4.6,.72),(54,5,.6),(63,5.4,.5),(71,5.6,.66))]
     m['parked']=[p for p in m['parked'] if not(-208<p[0]<-196 and 19<p[1]<23)]
-def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m);symbiosis_side(m)
+def corner_plot(m):   # walled plot at the east junction of Symbiosis Law School Road, from the owner's photo; tank position inferred from its bearing
+    import math
+    O=(210.6,-50.0);l=math.hypot(31.2,166.6);d=(31.2/l,166.6/l);S=lambda s,k:[round(O[0]+d[0]*s+d[1]*k,2),round(O[1]+d[1]*s-d[0]*k,2)]      # s up the side road, k to its east
+    west=[S(66,7.4),S(41,7.4)];west2=[S(36,7.4),S(14.5,7.4),[221.6,-42.6],[223.6,-44.65],[262.0,-50.3]];south=[[268.0,-51.15],[276.15,-52.69]]
+    hoard=[[292.4,-43.5],[288.4,-55.5],[287.9,-66.5]]
+    m['walls']=[w for w in m['walls'] if not(abs(w[0][0]-216.94)<.1 and abs(w[0][1]+43.65)<.1)]+[west,west2,south,hoard,[west[1],west2[0]],[west2[-1],south[0]]]
+    for q in((234.5,-32),(234.5,-7)): next(b for b in m['buildings'] if _P(b['p']).contains(_Pt(q))).update(t='plothall')
+    t=next(b for b in m['buildings'] if _P(b['p']).contains(_Pt(276,36)));c=_P(t['p']).centroid;t.update(t='tank',h=21,n='Overhead water tank (inferred)')
+    m['plot']=dict(wall=[west,west2,south],gate=[west[1],west2[0]],panel=[west2[-1],south[0]],shoulder=[[S(11,3.1),S(68,3.1),S(66,5.8),S(13,5.8)],[S(11,-3.1),S(68,-3.1),S(66,-6.2),S(13,-6.2)]],path=[S(12,5.8),S(12,7.3),S(66,7.3),S(66,5.8)],tank=[round(c.x,2),round(c.y,2),6.4,21],hoarding=hoard,sign=[220.4,-45.1,-.75],lines=m['walls'][-6:])
+    band=_L([S(8,0),S(68,0)]);front=_L([(214,-46.5),(277,-55.5)]);fr=lambda t:front.distance(_Pt(t[:2]))<4.6 and t[1]>-50-.15*(t[0]-210.6)
+    m['trees']=[t for t in m['trees'] if band.distance(_Pt(t[:2]))>10 and not fr(t)]+[[*p,z] for p,z in((S(21,13.5),1.25),(S(30,11),.8),(S(46,11.5),1),(S(56,11),.95),(S(63,12),.8),((243,-42.4),.55),((250,-41),.62),((257,-43.5),.8),((264,-44),.6),(S(18,-8.6),1.1),(S(30,-8.8),1),(S(43,-8.8),1.1),(S(56,-8.8),1))]
+    side=lambda p:band.distance(_Pt(p[:2]))<7
+    m['parked']=[p for p in m['parked'] if not side(p)]
+    for s in(20,25.2,30.6,41,46.3,51.5,57,62.2): m['parked'].append([*S(s,4.75),1.386,'c'])
+    for s in(16,21.3,26.5,37,42.4,47.6,58,63.4): m['parked'].append([*S(s,-4.75),-1.756,'c'])
+    m['parked'].append([*S(35.6,-4.75),-1.756,'a'])
+def patch(m): airport_road(m);symbiosis_road(m);symbiosis_road_south(m);symbiosis_road_south_west(m);opposite_biz_park(m);junction(m);symbiosis_side(m);corner_plot(m)
