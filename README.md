@@ -26,8 +26,17 @@ Not in the Unreal version yet: sound, replay, cinematic replay cameras, settings
 ## Structure
 - `web/js`: physics (240 Hz car model), world (map and collision), ai, city (geometry), textures, vehicles, carview, traffic, env (weather), audio, main (modes, HUD, menus)
 - `ue5/Source/PuneStreetDrive`: MapSubsystem, VehiclePawn, AIDriver, GameMode, Traffic, Weather, HUD
-- `tools`: fetch_overture.py > bake_map.py > (web) > export_ue_assets.cjs > pack_ue_assets.py; build_car.py makes the player's car, build_kwid.py the traffic car, build_bus.py the city bus, relief.py their beveled edges; rohan_patch.py is applied by bake_map.py
+- `tools`: fetch_overture.py > bake_map.py > (web) > export_ue_assets.cjs > pack_ue_assets.py; build_car.py makes the player's car, build_kwid.py the traffic car, build_bus.py the city bus, build_light.py the auto-rickshaw, scooter and motorcycle, all with vehicle_kit.py (see Vehicle models) and relief.py; rohan_patch.py is applied by bake_map.py
 - `tests`: `node tests/physics.test.mjs`; `node tests/game.test.cjs race|free|ui` (needs Playwright; set CHROME to your browser path)
+
+## Vehicle models
+All vehicles are made by scripts with `tools/vehicle_kit.py` (needs `pip install bpy numpy pillow scipy scikit-image shapely meshoptimizer`). For a new vehicle, add parts to a `Kit` and it gets the same treatment:
+- `box`, `prism`, `text`: Blender Bevel modifier, 3 to 5 segments. `lathe`, `tube`, `blob`: wheels, rails and curved panels. Normals are weighted by face area.
+- `Relief.gap` and `panel`: door seams, inset glass and recessed lamps as real geometry on the traced car and bus bodies
+- `PAL`: paint, rubber, glass, chrome, brushed metal and so on. One packed texture holds clear coat, roughness and metalness.
+- `lods`: three levels of detail (`Name`, `Name_LOD1`, `Name_LOD2`), plus an optional hand-made fourth. In the game, shadows always use the lightest of the three.
+
+Then list the vehicle in `NODE` in `web/js/vehicles.js`. The bodies are approximations from the reference sheets, not manufacturer CAD.
 
 ## Geography: what is real and what is not
 Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.

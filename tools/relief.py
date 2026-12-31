@@ -5,11 +5,11 @@ from PIL import Image,ImageDraw
 from scipy.ndimage import distance_transform_edt as edt,map_coordinates,gaussian_filter,grey_closing
 K=2
 class Relief:
-    def __init__(s,im): s.im=im;s.h=np.zeros((im.shape[0]*K,im.shape[1]*K),np.float32)
+    def __init__(s,im): s.im=im;s.h=np.zeros((im.shape[0]*K,im.shape[1]*K),np.float32);s.g=s.h.copy()
     def _crop(s,p,m):
         p=np.asarray(p,float)*K;a=np.maximum(np.floor(p.min(0)-m*K).astype(int),0);b=np.minimum(np.ceil(p.max(0)+m*K).astype(int),[s.h.shape[1],s.h.shape[0]]);return p-a,a,b-a
     def panel(s,poly,depth,bevel=3):          # raised (+) or sunk (-) area with a rounded bevel, `bevel` source pixels wide
-        p,a,n=s._crop(poly,2);I=Image.new('L',tuple(n),0);ImageDraw.Draw(I).polygon([tuple(q) for q in p],fill=1);t=np.clip(edt(np.asarray(I))/(bevel*K),0,1);s.h[a[1]:a[1]+n[1],a[0]:a[0]+n[0]]+=depth*np.sin(t*np.pi/2)
+        p,a,n=s._crop(poly,2);k=4;I=Image.new('L',tuple(n*k),0);ImageDraw.Draw(I).polygon([tuple(q) for q in p*k],fill=1);t=np.clip(edt(np.asarray(I))/(bevel*K*k),0,1);t=np.asarray(Image.fromarray(np.sin(t*np.pi/2).astype(np.float32)).resize(tuple(n),Image.BOX));s.h[a[1]:a[1]+n[1],a[0]:a[0]+n[0]]+=depth*t
     def rect(s,x0,y0,x1,y1,depth,bevel=3,r=3):
         q=[(cx+sx*r*np.cos(a),cy+sy*r*np.sin(a)) for cx,cy,sx,sy,o in((x1-r,y0+r,1,-1,1),(x0+r,y0+r,-1,-1,0),(x0+r,y1-r,-1,1,1),(x1-r,y1-r,1,1,0)) for a in(np.linspace(0,np.pi/2,5) if o else np.linspace(np.pi/2,0,5))];s.panel(q,depth,bevel)
     def disc(s,x,y,r,depth,bevel=3): s.panel([(x+r*np.cos(a),y+r*np.sin(a)) for a in np.linspace(0,2*np.pi,48,endpoint=False)],depth,bevel)
@@ -17,6 +17,9 @@ class Relief:
         p,a,n=s._crop(line,w*4);I=Image.new('L',tuple(n),1);ImageDraw.Draw(I).line([tuple(q) for q in p],fill=0,width=1);d=edt(np.asarray(I))/(w*K);s.h[a[1]:a[1]+n[1],a[0]:a[0]+n[0]]+=amp*np.exp(-np.sqrt(d*d+.02))
     def grooves(s,x0,y0,x1,y1,depth,lo=.3):   # shut lines and vents: thin dark lines on bright panels of the sheet
         l=s.im[y0:y1,x0:x1].mean(-1);c=grey_closing(l,(7,7));g=np.clip((c-l)/.18-.25,0,1)*(c>lo);g=np.kron(gaussian_filter(g,.5),np.ones((K,K)));s.h[y0*K:y1*K,x0*K:x1*K]-=depth*g
+    def gap(s,line,depth=.007,w=1.1):         # shut line between two panels: a groove `w` source pixels wide; also kept in s.g so the builder can darken it
+        k=4;p=np.asarray(line,float);a=np.maximum(np.floor(p.min(0)-4),0);n=(np.ceil(p.max(0)+4)-a).astype(int);I=Image.new('L',tuple(n*K*k),0);q=[tuple(v) for v in (p-a)*K*k];d=ImageDraw.Draw(I);r=w*K*k/2;d.line(q,fill=255,width=max(int(2*r),1),joint='curve');I=np.asarray(I.resize(tuple(n*K),Image.BOX))/255.;x,y=(a*K).astype(int);c=slice(y,y+n[1]*K),slice(x,x+n[0]*K);I=I[:s.h[c].shape[0],:s.h[c].shape[1]];s.h[c]-=depth*I;s.g[c]=np.maximum(s.g[c],I)
+    def gaps(s,px,py): return map_coordinates(s.g,[np.asarray(py)*K,np.asarray(px)*K],order=1,mode='nearest')
     def __call__(s,px,py): return map_coordinates(s.h,[np.asarray(py)*K,np.asarray(px)*K],order=1,mode='nearest')
 def normal_map(h,mx,my,k=1.):                 # h in metres on the atlas; mx, my = metres per atlas pixel (arrays or numbers)
     h=gaussian_filter(h,.8);dy,dx=np.gradient(h);n=np.dstack([-dx/mx*k,dy/my*k,np.ones_like(h)]);n/=np.linalg.norm(n,axis=-1,keepdims=True);return Image.fromarray(np.round((n*.5+.5)*255).astype('uint8'))
@@ -46,3 +49,9 @@ def rbox(c,h,r,yaw=0,m=3):                    # box with rounded edges of radius
     return np.array(P),np.array(N),T
 def ribbon(rings,closed=False):               # rows of points -> (points, smooth normals, triangles)
     R=np.asarray(rings,float);a,b=R.shape[:2];P=R.reshape(-1,3);T=np.array([t for i in range(a-1) for j in range(b if closed else b-1) for t in((i*b+j,i*b+(j+1)%b,i*b+b+j),(i*b+(j+1)%b,i*b+b+(j+1)%b,i*b+b+j))]);f=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);N=np.zeros_like(P);[np.add.at(N,T[:,k],f) for k in range(3)];return P,N/(np.linalg.norm(N,axis=1)[:,None]+1e-9),T
+
+def soft_mask(size,polys=(),rects=()):        # anti-aliased outline mask, 0..1, in source pixels
+    k=4;I=Image.new('L',(size[0]*k,size[1]*k),0);d=ImageDraw.Draw(I)
+    for p in polys: d.polygon([(x*k+k/2,y*k+k/2) for x,y in p],fill=255)
+    for a,b,c,e in rects: d.rectangle((a*k,b*k,(c+1)*k-1,(e+1)*k-1),fill=255)
+    return np.asarray(I.resize(size,Image.BOX))/255.

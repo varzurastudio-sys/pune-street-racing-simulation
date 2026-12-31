@@ -1,11 +1,14 @@
-"""City bus GLB from the four-view electric bus sheet: one mesh, one texture. usage: build_bus.py ref.webp out.glb
+"""City bus GLB from the four-view electric bus sheet: one mesh, one texture. usage: build_bus.py ref.webp out.glb  (needs bpy, see vehicle_kit.py)
 9.5 x 2.5 x 3.33 m, proportions measured on the sheet. The sheet shows the door (left) side only; the right side is the same picture with the
 doors replaced by windows and the lettering turned round. Texture alpha 0 = cut away (wheel arches)."""
 import sys,json,struct,io
 import numpy as np
 from PIL import Image
-from relief import Relief,normal_map,webp,mirror,resample,tube,rbox,ribbon
-from scipy.ndimage import label,distance_transform_edt,binary_dilation
+from relief import Relief,normal_map,mirror,resample,ribbon
+import vehicle_kit as K
+from vehicle_kit import Kit,box,prism,tube,lathe,ball,rot
+from shapely.geometry import Polygon,Point
+from scipy.ndimage import label,distance_transform_edt,binary_dilation,gaussian_filter
 im=np.asarray(Image.open(sys.argv[1]).convert('RGB')).astype(float)/255
 L,W,H=9.5,2.5,3.35;S=825/L;FX,RX=(291-62)/S,(721-62)/S;WR=.5;ARCH=.575
 # grey backdrop -> nearest bus pixel, so slightly loose outlines never show grey
@@ -30,9 +33,11 @@ R.rect(1252,374,1318,398,.012,2.5,3);R.rect(1242,370,1326,402,-.01,3,3);R.crease
 for x in(1141,1406): R.rect(x,79,x+23,88,.012,2,3)
 for x in(1209,1246,1284): R.disc(x,711,20,-.02,3)
 R.rect(1188,684,1306,738,.012,3,3);R.rect(1547,677,1601,749,-.012,3,3);R.grooves(990,628,1640,802,.007,.6);R.rect(1002,690,1028,738,.01,3,3);R.rect(1364,702,1404,740,.012,3,5)
-OR=R.h.copy()
+for q in([(196,738),(196,830)],[(343,740),(343,830)],[(455,740),(455,830)],[(570,740),(570,830)],[(658,740),(658,822)],[(780,740),(780,826)],[(780,768),(870,768)]): R.gap(q)
+OR=R.h.copy();OG=R.g.copy()
 for x0 in(110,573): OR[2*622:2*735,2*x0:2*x0+170]=R.h[2*622:2*735,2*478:2*563];OR[2*735:2*832,2*x0:2*x0+170]=R.h[2*735:2*832,2*440:2*525]
-RO=Relief(im);RO.h=OR
+RO=Relief(im);RO.h=OR;RO.g=OG
+for x0 in(110,573): RO.g[2*735:2*832,2*x0:2*x0+170]=0
 def samp(a,px,py):
     px=np.clip(px,0,1670.9);py=np.clip(py,0,939.9);x=px.astype(int);y=py.astype(int);u=(px-x)[...,None];v=(py-y)[...,None];return (a[y,x]*(1-u)+a[y,x+1]*u)*(1-v)+(a[y+1,x]*(1-u)+a[y+1,x+1]*u)*v
 E0=.05;AW,AH=2048,2620;z1=H+E0
@@ -41,13 +46,16 @@ sx,sz=grid(2048,640,-E0,L+E0,-E0,z1);fy,fz=grid(600,800,-W/2-E0,W/2+E0,-E0,z1);t
 at=np.zeros((AH,AW,4));at[...,3]=1;at[:640,:,:3]=samp(im,62+sx*S,853-sz*S);at[640:1280,:,:3]=samp(off,62+sx*S,853-sz*S)
 at[1280:2080,:600,:3]=samp(im,433+fy*130.4,np.interp(fz,[0,.22,2.8,3.35],[452,421,57,14]));at[1280:2080,600:1200,:3]=samp(im,1285-fy*139,np.interp(fz,[0,.25,2.8,3.35],[455,403,74,13]))[:,::1]
 at[2080:,:,:3]=samp(im,945+tx*700/L,715.5-ty*70)
-v,u=np.mgrid[-1:1:512j,-1:1:512j];at[1280:1792,1200:1712,:3]=samp(im,291+u*47,807+v*47)
-COL={'BLK':(1760,1300,[.03,.03,.035]),'WHT':(1830,1300,[.9,.9,.9]),'GRN':(1900,1300,[.05,.72,.08]),'GRY':(1970,1300,[.35,.36,.38])}
-for x,y,c in COL.values(): at[y-15:y+15,x-30:x+30,:3]=c
 hh=np.zeros((AH,AW));hh[:640]=R(62+sx*S,853-sz*S);hh[640:1280]=RO(62+sx*S,853-sz*S);hh[1280:2080,:600]=R(433+fy*130.4,np.interp(fz,[0,.22,2.8,3.35],[452,421,57,14]));hh[1280:2080,600:1200]=R(1285-fy*139,np.interp(fz,[0,.25,2.8,3.35],[455,403,74,13]))[:,::1];hh[2080:]=R(945+tx*700/L,715.5-ty*70)
-hh[1280:1792,1200:1712]=0;MX=np.full((AH,1),(L+2*E0)/2048)*np.ones((1,AW));MX[1280:2080]=(W+2*E0)/600;MY=np.full((AH,1),(H+2*E0)/640);MY[1280:2080]=(H+2*E0)/800;MY[2080:]=(W+2*E0)/540
-BLK,WHT,GRN,GRY=[COL[k][:2] for k in('BLK','WHT','GRN','GRY')]
-hole=(np.minimum(np.hypot(sx-FX,sz-WR),np.hypot(sx-RX,sz-WR))<ARCH)|((np.minimum(abs(sx-FX),abs(sx-RX))<ARCH)&(sz<WR));at[:640][hole]=[.03,.03,.03,0];at[640:1280][hole]=[.03,.03,.03,0]
+GP=np.zeros((AH,AW));GP[:640]=R.gaps(62+sx*S,853-sz*S);GP[640:1280]=RO.gaps(62+sx*S,853-sz*S);MX=np.full((AH,1),(L+2*E0)/2048)*np.ones((1,AW));MX[1280:2080]=(W+2*E0)/600;MY=np.full((AH,1),(H+2*E0)/640);MY[1280:2080]=(H+2*E0)/800;MY[2080:]=(W+2*E0)/540
+at[...,:3]*=(1-.75*GP)[...,None]
+# white and green coachwork: clean paint, the photo's shading mostly removed; dark glass band; everything else satin
+lum=at[...,:3].mean(-1);sat=at[...,:3].max(-1)-at[...,:3].min(-1);wh_=np.clip((lum-.55)/.15,0,1)*np.clip((.16-sat)/.06,0,1);w8=gaussian_filter(wh_,24)+1e-3;lo=gaussian_filter(lum*wh_,24)/w8;at[...,:3]*=(1+wh_*(np.clip(.86/(lo+.02),.8,1.45)**.75-1))[...,None]
+gn=np.clip((at[...,1]-np.maximum(at[...,0],at[...,2])-.2)/.2,0,1);pt=np.maximum(wh_,gn);dk=(1-pt)*np.clip((.45-lum)/.2,0,1);zz_=np.zeros((AH,AW));zz_[:640]=sz;zz_[640:1280]=sz;zz_[1280:2080]=np.interp(np.arange(800),[0,800],[z1,-E0])[:,None];zz_[2080:]=1.5;low=(zz_<.45)&(dk>.4)
+coat=np.clip(np.maximum(pt,dk)*(1-low),0,1);rough=np.clip(pt*.30+dk*.07+(1-pt-dk).clip(0)*.35,.05,1);rough[low]=.7;orm=np.dstack([coat,rough,np.zeros_like(coat)])
+pa,po=K.pal_img();PX,PY,PS=1300,1300,256
+class Bus(Kit):
+    def __init__(s): super().__init__();s.uv=lambda m:(K.pal_uv(m)*PS+[PX,PY])/[AW,AH]
 OP,ON,OU,OI=[],[],[],[];n0=0
 def put(p,n,uv,t):
     global n0;OP.append(np.asarray(p,float));ON.append(np.asarray(n,float));OU.append(np.asarray(uv,float)/[AW,AH]);OI.append(np.asarray(t)+n0);n0+=len(p)
@@ -76,33 +84,53 @@ zs=[.32,.5,.8,1.1,1.3,1.5,1.7,1.9,2.1,2.3,2.45,2.62];xm=np.linspace(0,1,14)
 shell([(.24,.05,L-.05,1.19),(.265,.015,L-.015,1.235)]+[(z,xf(z),xr(z),wd(z)) for z in zs]+arc(2.62,2.8,.17,.38,L-.12,1.2,6,.06),.2,.24,.05,.15,xm,2.83)
 shell([(2.72,1.5,5.5,.985),(2.95,1.56,5.47,.98),(3.05,1.68,5.45,.97)]+arc(3.05,3.31,.2,1.68,5.45,.97,6,.42),.12,.3,.03,.2,np.linspace(0,1,8),3.335,1)
 shell([(2.72,7.83,9.02,.72),(2.88,7.85,9.0,.71)]+arc(2.88,2.95,.06,7.85,9.0,.71,3),.0,.12,.0,.12,np.linspace(0,1,3),2.96,1)
-def box(ce,h,uv,yaw=0):
-    ce=np.array(ce,float);c,s=np.cos(yaw),np.sin(yaw);M=np.array([[c,-s,0],[s,c,0],[0,0,1]])
-    for ax in range(3):
-        for g in(-1,1):
-            o=[i for i in range(3) if i!=ax];p=[];n=np.zeros(3);n[ax]=g
-            for a,b in((-1,-1),(1,-1),(1,1),(-1,1)): v=np.zeros(3);v[ax]=g*h[ax];v[o[0]]=a*h[o[0]];v[o[1]]=b*h[o[1]];p.append(ce+M@v)
-            put(p,[M@n]*4,[uv]*4,[(0,1,2),(0,2,3)])
-box([L/2,0,.42],[4.3,.62,.16],BLK);box([L/2,0,.5],[4.4,1.0,.05],BLK)
+arch=lambda p:np.min([np.where(p[:,2]>WR,np.hypot(p[:,0]-w,p[:,2]-WR),abs(p[:,0]-w)) for w in(FX,RX)],0)-ARCH
+Pb,Nb,Ub,Tb=map(np.concatenate,(OP,ON,OU,OI));sd_=Ub[:,1]*AH<1279.5;Tb=K.fixwind(Pb,Nb,Tb)
+P2,N2,U2,T2,lip=K.refine(Pb,Nb,Ub,Tb,hh,(AW,AH),.0046,arch,sd_&(abs(Pb[:,1])>.8),fine=.012,coarse=.12,phong=.3,lip=(None,1,.016),deep=.06)
+m=Bus();m.raw(P2,N2,U2,T2,body=1);m.add(lip,'plastic',ang=70);SF=K.Surf(Pb,Tb)
+sidep=lambda l,s,lift=0,step=8:SF.path([((a-62)/S,3*s,(853-b)/S) for a,b in K.densify(l,step)],(0,-s,0),lift)
+zf=lambda py:np.interp(py,[14,57,421,452],[3.35,2.8,.22,0]);zr=lambda py:np.interp(py,[13,74,403,455],[3.35,2.8,.25,0])
+frontp=lambda l,lift=0,step=6:SF.path([(-3,(a-433)/130.4,zf(b)) for a,b in K.densify(l,step)],(1,0,0),lift);rearp=lambda l,lift=0,step=6:SF.path([(13,(1285-a)/139,zr(b)) for a,b in K.densify(l,step)],(-1,0,0),lift)
+# ---------- wheel: tyre, steel disc with ten hand holes, hub, bolts
+def wheel(dual):
+    w=Bus();w.lv=(0,1);rim=.285;K.tyre(w,WR,.27,rim,72,5);K.rimset(w,rim,.27,0,'steel','grey',56);d=Point(0,0).buffer(rim*.94,32).difference(Point(0,0).buffer(rim*.34,24))
+    for a in np.arange(10)*np.pi/5: d=d.difference(Polygon([(rim*(.735*np.sin(a)+.085*np.cos(t)),rim*(.735*np.cos(a)+.085*np.sin(t))) for t in np.linspace(0,2*np.pi,14,endpoint=False)]))
+    x=-.02 if dual else .055;K.plate(w,d,x,.018,'steel',.005,3);w.add(lathe([(1e-3,x+.10),(.055,x+.098),(.068,x+.088),(.074,x+.03),(.095,x+.026),(.10,x+.012)],36),'grey',ang=40);w.lv=(0,0);K.nuts(w,10,.128,x+.014,.014,'steel',.026);w.lv=(0,1);w.add(lathe([(.105,x+.02),(.155,x+.022),(.158,x+.014)],40),'steel');K.farwheel(w,WR,.27,rim,'steel','grey')
+    if dual: q=Bus();K.tyre(q,WR,.27,rim,48,5);w.merge(q,(-.33,0,0))
+    return w
+for wx,dual in((FX,0),(RX,1)):
+    w=wheel(dual)
+    for s in(1,-1):
+        m.merge(w,(wx,s*1.09,WR),np.array([[0,-s,0],[s,0,0],[0,0,1.]]))
+        a=np.linspace(-.25,np.pi+.25,27);q,g,t=ribbon([[(wx+np.cos(i)*(ARCH+.012),s*y,WR+np.sin(i)*(ARCH+.012)) for y in(1.19,.9,.62)] for i in a]);m.add((q,t),'plastic');m.add(box([wx,s*.60,.75],[ARCH,.015,.4],.005),'plastic')
+        a=np.linspace(-.12,np.pi+.12,45);g=[[(wx+np.cos(q)*r,s*(wd(max(WR+np.sin(q)*r,.32))+o),WR+np.sin(q)*r) for r,o in((ARCH,-.06),(ARCH-.003,.008),(ARCH+.002,.017),(ARCH+.012,.023),(ARCH+.035,.023),(ARCH+.046,.017),(ARCH+.053,.008),(ARCH+.056,-.004))] for q in a];q,g,t=ribbon(g);g*=np.sign((g[:,1]*s).sum());m.raw(q,g,np.tile(m.uv('plastic'),(len(q),1)),t)
+# ---------- mirrors, lamps, seals, wipers, door rubbers, roof fittings, plates
 for s in(1,-1):
-    k=[(.66,1.15,2.56),(.45,1.19,2.57),(.22,1.27,2.565),(.0,1.36,2.55),(-.17,1.43,2.52),(-.27,1.465,2.45),(-.31,1.475,2.36),(-.315,1.475,2.25)];q,m,t=tube([(x,s*y,z) for x,y,z in k],[.03,.055,.055,.052,.05,.048,.042,.036],10);put(q,m,[BLK]*len(q),t)
-    q,m,t=rbox([-.315,s*1.475,2.03],[.085,.125,.235],.05,s*-.12);put(q,m,[BLK]*len(q),t);q,m,t=rbox([-.232,s*1.465,2.03],[.012,.1,.205],.011,s*-.12);put(q,m,[GRY]*len(q),t)
-    for wx,yo in((FX,1.08),(RX,1.08)):
-        a=np.linspace(-.25,np.pi+.25,15);p=[[wx+np.cos(q)*(ARCH+.01),s*y,WR+np.sin(q)*(ARCH+.01)] for q in a for y in(1.24,.7)];put(p,[[-np.cos(q),0,-np.sin(q)] for q in a for y in(1,0)],[BLK]*len(p),[t for i in range(14) for t in((2*i,2*i+1,2*i+2),(2*i+1,2*i+3,2*i+2))]);box([wx,s*.69,.75],[ARCH,.01,.4],BLK)
-        a=np.linspace(-.12,np.pi+.12,25);g=[[(wx+np.cos(q)*r,s*(wd(max(WR+np.sin(q)*r,.32))+o),WR+np.sin(q)*r) for r,o in((ARCH,-.06),(ARCH,.012),(ARCH+.012,.022),(ARCH+.035,.022),(ARCH+.05,.012),(ARCH+.055,-.004))] for q in a];q,m,t=ribbon(g);m*=np.sign((m[:,1]*s).sum());put(q,m,[BLK]*len(q),t)
-        n=28;a=np.linspace(0,2*np.pi,n+1);w=.14;pr=[(.3,.09),(.33,w),(.46,w),(WR,w*.7),(WR,-w*(.7 if wx==FX else 2.6)),(.4,-w*(1 if wx==FX else 2.8))]
-        p=[[wx+np.cos(q)*r,s*(yo+y),WR+np.sin(q)*r] for r,y in pr for q in a];nn=np.array([[np.cos(q)*max(0,(r-.3)/.2),s*(1.-max(0,(r-.4)/.1))*(1 if y>0 else -1),np.sin(q)*max(0,(r-.3)/.2)] for r,y in pr for q in a]);nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-9
-        put(p,nn,[BLK]*len(p),[t for i in range(len(pr)-1) for j in range(n) for t in((i*(n+1)+j,i*(n+1)+j+1,(i+1)*(n+1)+j),(i*(n+1)+j+1,(i+1)*(n+1)+j+1,(i+1)*(n+1)+j))])
-        f=[[wx,s*(yo+.1),WR]]+[[wx+np.cos(q)*.47,s*(yo+w+.004),WR+np.sin(q)*.47] for q in a];k=.47/.541*256;put(f,[[0,s,0]]*len(f),[[1456,1536]]+[[1456+np.cos(q)*k,1536-np.sin(q)*k] for q in a],[(0,i+1,i+2) for i in range(n)])
-p,n,u,t=map(np.concatenate,(OP,ON,OU,OI));cv=lambda a,o:np.c_[a[:,1],a[:,2],o-a[:,0]].astype('<f4');p=cv(p,L/2);n=cv(n,0)
-f=np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]]);bad=(f*n[t].sum(1)).sum(1)<0;t[bad]=t[bad][:,::-1]
-img=Image.fromarray((np.clip(at,0,1)*255).round().astype('uint8')).resize((1536,1965),Image.LANCZOS);b=io.BytesIO();img.save(b,'WEBP',quality=90,alpha_quality=100,exact=True);buf=bytearray();V=[]
-def view(x,tg=None):
-    while len(buf)%4:buf.append(0)
-    V.append(dict(buffer=0,byteOffset=len(buf),byteLength=len(x),**({'target':tg} if tg else {})));buf.extend(x);return len(V)-1
-A=[dict(bufferView=view(a.tobytes(),34962),componentType=5126,count=len(a),type=ty,**(dict(min=a.min(0).tolist(),max=a.max(0).tolist()) if ty=='VEC3' else {})) for a,ty in((p,'VEC3'),(n,'VEC3'),(u.astype('<f4'),'VEC2'))];t=t.astype('<u2');A.append(dict(bufferView=view(t.tobytes(),34963),componentType=5123,count=t.size,type='SCALAR'));iv=view(b.getvalue());nv=view(webp(normal_map(hh,MX,MY).resize(img.size,Image.LANCZOS)))
-while len(buf)%4:buf.append(0)
-J=dict(asset=dict(version='2.0',generator='build_bus.py'),scene=0,scenes=[dict(nodes=[0])],nodes=[dict(name='Bus',mesh=0)],meshes=[dict(name='Bus',primitives=[dict(attributes=dict(POSITION=0,NORMAL=1,TEXCOORD_0=2),indices=3,material=0)])],materials=[dict(name='Bus',alphaMode='MASK',alphaCutoff=.2,doubleSided=True,normalTexture=dict(index=1),pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=.1,roughnessFactor=.32))],textures=[dict(sampler=0,extensions=dict(EXT_texture_webp=dict(source=k))) for k in(0,1)],samplers=[dict(magFilter=9729,minFilter=9987,wrapS=33071,wrapT=33071)],images=[dict(bufferView=k,mimeType='image/webp') for k in(iv,nv)],accessors=A,bufferViews=V,buffers=[dict(byteLength=len(buf))],extensionsUsed=['EXT_texture_webp'],extensionsRequired=['EXT_texture_webp'])
-j=json.dumps(J,separators=(',',':')).encode();j+=b' '*(-len(j)%4);open(sys.argv[2],'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(buf))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(buf),0x004E4942)+bytes(buf))
-if len(sys.argv)>3: img.convert('RGB').save(sys.argv[3])
-print('tris',len(t),'verts',len(p),'KB',(len(buf)+len(j))>>10)
+    k=[(.66,1.15,2.56),(.45,1.19,2.57),(.22,1.27,2.565),(.0,1.36,2.55),(-.17,1.43,2.52),(-.27,1.465,2.45),(-.31,1.475,2.36),(-.315,1.475,2.25)];m.add(tube([(x,s*y,z) for x,y,z in k],[.03,.055,.055,.052,.05,.048,.042,.036],16,1,4),'plastic')
+    Rz=rot(2,s*-.12);m.add(box([-.315,s*1.475,2.03],[.082,.125,.235],.055,5,Rz),'plastic',ang=60);m.add(box([-.229,s*1.466,2.075],[.008,.104,.150],.006,3,Rz),'mirror');m.add(box([-.229,s*1.466,1.865],[.008,.104,.045],.006,3,Rz),'mirror',lv=(0,1));m.add(tube([(-.33,s*1.475,2.27),(-.32,s*1.475,2.22)],[.05,.06],14,1,0),'plastic')
+    f=lambda x:x if s>0 else 866-x
+    for x,y,r,c in((285,328,.030,'amber'),(295,345,.036,'lens'),(307,369,.036,'lens'),(320,391,.036,'lens'),(309,304,.032,'lens')):
+        q,g=SF.ray((-3,(f(x)-433)/130.4,zf(y)),(1,0,0));F=K.frame(g);A_=np.array([F[:,2],F[:,0],F[:,1]]).T;m.add(lathe([(r*.98,-.012),(r*1.16,-.004),(r*1.18,.010),(r*1.08,.016),(r*1.0,.010),(r*.97,.0)],24),'chrome',q-g*.006,A_,lv=(0,1));m.add(lathe([(1e-3,.012),(r*.5,.0105),(r*.85,.005),(r*.99,-.002)],20),c,q-g*.006,A_,lv=(0,1))
+    for y,c in((266,'amber'),(288,'amber'),(307,'lens'),(330,'red')):
+        q,g=SF.ray((13,(1285-(1125 if s>0 else 1445))/139,zr(y)),(-1,0,0));F=K.frame(g);A_=np.array([F[:,2],F[:,0],F[:,1]]).T;m.add(lathe([(.060,-.01),(.066,.0),(.066,.014),(.058,.018),(.054,.012)],24),'plastic',q-g*.004,A_,lv=(0,1));m.add(lathe([(1e-3,.022),(.03,.019),(.048,.012),(.055,.002)],20),c,q-g*.004,A_,lv=(0,1))
+    q,g=SF.ray((13,(1285-(1152 if s>0 else 1417))/139,zr(83)),(-1,0,0));P_,T_=prism([(-.085,-.028),(.085,-.028),(.085,.028),(-.085,.028)],.03,.012,4);m.add((P_,T_),'red',q-g*.008,K.frame(g),lv=(0,1))
+    for a in(278,360,474,(660 if s<0 else 0),734,826):
+        if a: m.add(tube(sidep([(a,646),(a,722)],s,.001,40),.010,6,.5,0),'gloss',lv=(0,0))
+    m.add(tube(sidep([(200,640),(570,640)] if s>0 else [(110,640),(862,640)],s,.002,60),.008,8,1,0),'plastic',lv=(0,1))
+    if s>0:
+        for x0,x1 in((112,190),(577,656)):
+            for a in((x0+x1)/2,x0+3,x1-3): m.add(tube(sidep([(a,664),(a,820)],s,-.020,40),.011,8,1,0),'rubber',lv=(0,1))
+            for a in((x0+x1)/2-9,(x0+x1)/2+9): m.add(tube(sidep([(a,722),(a,778)],s,.004,30),.010,10,1,0),'yellow',lv=(0,1))
+            m.add(tube(sidep([(x0,657),(x1,657)],s,-.004,30),.016,10,1,0),'gloss')
+    m.add(tube(frontp([(433-s*8,252),(433-s*70,262),(433-s*118,284)],.022,14),.011,8,1,0),'plastic',lv=(0,1));m.add(tube(frontp([(433-s*25,238),(433-s*110,262)],.018,14),.008,6,1,0),'rubber',lv=(0,1))
+    m.add(tube([(1.85,s*.985,2.87),(3.4,s*.987,2.87),(5.15,s*.985,2.87)],.012,8,1,2),'plastic',lv=(0,1))
+wl=[(285,88),(300,81),(565,81),(580,88),(591,170),(589,244),(556,256),(433,262),(310,256),(277,244),(275,170),(285,88)];m.add(tube(frontp(wl,.002,7),.012,8,1,0),'gloss',lv=(0,1))
+wr=[(1136,94),(1434,94),(1446,190),(1438,216),(1400,230),(1172,230),(1132,216),(1124,190),(1136,94)];m.add(tube(rearp(wr,.002,8),.010,8,1,0),'gloss',lv=(0,1))
+for p_,w_,hh_,at_ in((frontp,.235,.082,(433,398)),(rearp,.21,.072,(1285,386))): q=p_([at_,(at_[0]+1,at_[1])],0,1)[0];d=-1 if p_ is frontp else 1;P_,T_=prism([(-w_,-hh_),(w_,-hh_),(w_,hh_),(-w_,hh_)],.016,.006,3);m.add((P_,T_),'green',q+[d*.004,0,0],K.frame([d,0,0]),lv=(0,1))
+m.add(box([L/2,0,.42],[4.25,.62,.15],.04),'plastic');m.add(box([L/2,0,.52],[4.3,.98,.04],.02),'plastic');m.add(box([4.9,.55,.42],[.9,.35,.16],.05),'iron');m.add(box([6.2,-.5,.42],[.5,.35,.15],.05),'iron')
+D=K.lods(m,(42000,11000,2600),(.0003,.0014,.004),conv=lambda p,n:(np.c_[p[:,1],p[:,2],L/2-p[:,0]],np.c_[n[:,1],n[:,2],-n[:,0]]),parts=(.42,.12,.12))
+sr=lambda a,n:Image.fromarray((np.clip(a[...,:n],0,1)*255).round().astype('uint8'));base,om=sr(at,3),sr(orm,3);base.paste(Image.fromarray(pa[...,:3]).resize((PS,PS),Image.NEAREST),(PX,PY));om.paste(Image.fromarray(po).resize((PS,PS),Image.NEAREST),(PX,PY));nm=normal_map(hh,MX,MY)
+G=K.GLB();G.mat=[K.coat_mat('Bus',G.image(base,q=90),G.image(om.resize((1024,1310),Image.LANCZOS),q=88),G.image(nm,q=86))]
+for i,d in enumerate(D): G.mesh.append(dict(name='Bus'+f'_LOD{i}'*(i>0),primitives=[G.prim(d,0)]));G.nodes.append(dict(name=G.mesh[-1]['name'],mesh=i))
+print('LODs',[len(d[3]) for d in D],'KB',G.save(sys.argv[2],'build_bus.py'))
+if len(sys.argv)>3: base.save(sys.argv[3])

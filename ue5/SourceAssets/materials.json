@@ -1683,7 +1683,7 @@
   "vcol": true
  },
  "CarBody": {
-  "base": "T_SK_Altroz_96.png",
+  "base": "T_SK_Altroz_96.jpg",
   "normal": "T_SK_Altroz_97.jpg",
   "emissive": "T_SK_Altroz_98.jpg",
   "mr": "T_SK_Altroz_99.jpg",
@@ -1694,98 +1694,115 @@
   ],
   "rough": 1,
   "metal": 1,
-  "mode": "MASK",
+  "mode": "OPAQUE",
   "cut": 0.5,
   "two": true,
   "vcol": false
  },
  "CarTrim": {
-  "base": null,
+  "base": "T_SK_Altroz_100.png",
   "normal": null,
   "emissive": null,
-  "mr": null,
+  "mr": "T_SK_Altroz_101.png",
   "color": [
-   0.012,
-   0.012,
-   0.014
+   1,
+   1,
+   1
   ],
-  "rough": 0.35,
-  "metal": 0,
+  "rough": 1,
+  "metal": 1,
   "mode": "OPAQUE",
   "cut": 0.5,
   "two": true,
   "vcol": false
  },
  "CarWheel": {
-  "base": "T_Wheel_106.jpg",
+  "base": "T_Wheel_111.png",
   "normal": null,
   "emissive": null,
-  "mr": null,
+  "mr": "T_Traffic_106.png",
   "color": [
    1,
    1,
    1
   ],
-  "rough": 0.55,
-  "metal": 0.25,
+  "rough": 1,
+  "metal": 1,
   "mode": "OPAQUE",
   "cut": 0.5,
-  "two": false,
-  "vcol": false
- },
- "M_Kwid": {
-  "base": "T_Traffic_101.png",
-  "normal": "T_Traffic_102.jpg",
-  "emissive": null,
-  "mr": null,
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "rough": 0.3,
-  "metal": 0.1,
-  "mode": "MASK",
-  "cut": 0.2,
   "two": true,
   "vcol": false
  },
- "M_Traffic": {
+ "CarLens": {
   "base": null,
   "normal": null,
   "emissive": null,
   "mr": null,
   "color": [
-   1,
-   1,
-   1
+   0.3,
+   0.34,
+   0.38
   ],
-  "rough": 0.35,
+  "rough": 0.03,
   "metal": 0,
-  "mode": "OPAQUE",
+  "mode": "BLEND",
   "cut": 0.5,
   "two": false,
-  "vcol": true
+  "vcol": false
  },
- "M_Bus": {
-  "base": "T_Traffic_103.png",
-  "normal": "T_Traffic_104.jpg",
+ "M_Kwid": {
+  "base": "T_Traffic_102.png",
+  "normal": "T_Traffic_103.jpg",
   "emissive": null,
-  "mr": null,
+  "mr": "T_Traffic_104.jpg",
   "color": [
    1,
    1,
    1
   ],
-  "rough": 0.32,
-  "metal": 0.1,
-  "mode": "MASK",
-  "cut": 0.3,
+  "rough": 1,
+  "metal": 1,
+  "mode": "OPAQUE",
+  "cut": 0.5,
+  "two": true,
+  "vcol": false
+ },
+ "M_Light": {
+  "base": "T_Traffic_105.png",
+  "normal": null,
+  "emissive": null,
+  "mr": "T_Traffic_106.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "mode": "OPAQUE",
+  "cut": 0.5,
+  "two": true,
+  "vcol": false
+ },
+ "M_Bus": {
+  "base": "T_Traffic_107.jpg",
+  "normal": "T_Traffic_108.jpg",
+  "emissive": null,
+  "mr": "T_Traffic_109.jpg",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "mode": "OPAQUE",
+  "cut": 0.5,
   "two": true,
   "vcol": false
  },
  "M_Leaves": {
-  "base": "T_Tree_105.png",
+  "base": "T_Tree_110.png",
   "normal": null,
   "emissive": null,
   "mr": null,
