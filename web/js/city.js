@@ -1,5 +1,5 @@
 // Static world built from the baked map: road surfaces, markings, buildings, 10 Biz Park, walls, vegetation, street furniture.
-import * as T from 'three'; import * as X from './textures.js'; import { buildRohan } from './rohan.js'; import { buildTowers } from './towers.js'; import { buildJunction } from './junction.js'; import { buildSymSouth } from './symsouth.js'; import { buildPlot } from './plot.js'; import { buildCorner } from './corner.js'; import { buildWestAvenue } from './westave.js'; import { buildLawRoad } from './lawroad.js'; import { buildSite } from './site.js'; import { vehicleGeo, kwidMat } from './vehicles.js'; import { noiseTex, weather, bark, dust } from './noise.js';
+import * as T from 'three'; import * as X from './textures.js'; import { buildRohan } from './rohan.js'; import { buildTowers } from './towers.js'; import { buildJunction } from './junction.js'; import { buildSymSouth } from './symsouth.js'; import { buildPlot } from './plot.js'; import { buildCorner } from './corner.js'; import { buildWestAvenue } from './westave.js'; import { buildLawRoad } from './lawroad.js'; import { buildSite } from './site.js'; import { vehicleGeo, kwidMat } from './vehicles.js'; import { cfg as noiseCfg, noiseTex, weather, bark, dust } from './noise.js';
 const TILE = 240;
 export class Batch {          // merges geometry per material and per 240 m tile so the camera can cull it
   constructor(scene) { this.g = new Map(); this.scene = scene; this.groups = {}; }
@@ -40,7 +40,7 @@ float mv=n2.a*.55+n1.r*.45;diffuseColor.rgb*=.80+.42*mv;${road ? 'diffuseColor.r
   }; return m;
 }
 export async function buildCity(scene, W, U, tick) {
-  const M = W.M, B = new Batch(scene), R = X.rng(77), std = (o, u = {}) => { const m = new T.MeshStandardMaterial({ vertexColors: true, ...o }); m.userData = u; return o.transparent || o.alphaTest || u.clean ? m : weather(m, (o.roughness ?? 1) > .5 ? 1 : .35); }, dec = { transparent: true, depthWrite: false, polygonOffset: true }, lib = {};
+  const M = W.M, B = new Batch(scene), R = X.rng(77), std = (o, u = {}) => { const nm = !noiseCfg.lite && o.map && !o.normalMap && X.relief(o.map), m = new T.MeshStandardMaterial({ vertexColors: true, ...o, ...(nm ? { normalMap: nm } : {}) }); m.userData = u; return o.transparent || o.alphaTest || u.clean ? m : weather(m, (o.roughness ?? 1) > .5 ? 1 : .35); }, dec = { transparent: true, depthWrite: false, polygonOffset: true }, lib = {};
   const nightMats = [], city = { nightMats, batch: B };
   // ---- ground + roads
   await tick('Laying asphalt'); const asp = X.asphalt(), pv = X.pavers(), dt = X.dirt();
@@ -66,7 +66,7 @@ export async function buildCity(scene, W, U, tick) {
   // ---- buildings
   await tick('Raising buildings'); const fac = (k, s, o = {}) => { const f = X.facade(k, s), m = std({ ...f, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0, ...o }, { cast: 1 }); nightMats.push([m, k === 'glass' || k === 'biz' ? .5 : .75]); return m; };
   const F = { flat: [fac('flat', 60), fac('flat', 61)], house: [fac('house', 62)], office: [fac('office', 63)], glass: [fac('glass', 64, { metalness: .55, envMapIntensity: 1.5 })], shed: [fac('shed', 65)] }; await tick('Raising buildings');
-  const mRoof = std({ roughness: .96, map: dt.map }, { cast: 1 }), mPlain = std({ roughness: .9 }, { cast: 1 }), sf = X.shopfront(), mShop = std({ ...sf, roughness: .6, emissive: 0xffffff, emissiveIntensity: 0 }), mSign = std({ map: X.signs(), roughness: .5, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 }, { cast: 1 }); mSign.emissiveMap = mSign.map; nightMats.push([mShop, .9], [mSign, .55]);
+  const mRoof = std({ roughness: .96, map: dt.map, normalMap: dt.normalMap }, { cast: 1 }), mPlain = std({ roughness: .9 }, { cast: 1 }), sf = X.shopfront(), mShop = std({ ...sf, roughness: .6, emissive: 0xffffff, emissiveIntensity: 0 }), mSign = std({ map: X.signs(), roughness: .5, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 }, { cast: 1 }); mSign.emissiveMap = mSign.map; nightMats.push([mShop, .9], [mSign, .55]);
   const tint = [[1, .93, .82], [.96, .84, .72], [.93, .93, .9], [.98, .88, .62], [.82, .88, .9], [.95, .78, .68], [.88, .9, .78]], tanks = []; let shops = 0;
   for (const bd of M.buildings) {
     if (bd.t === 'symbiosis' || bd.t.startsWith('rohan') || ['towers', 'curved', 'glassbox', 'plothall', 'tank', 'shopflats', 'frame', 'camelot', 'lawshop', 'pavilion', 'site'].includes(bd.t)) continue;   // built separately below
