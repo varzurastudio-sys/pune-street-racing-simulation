@@ -47,6 +47,8 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
   Shop, gym and clinic names are fictional
 - White block under construction west of the towers: not on the map. Its place, 30 x 20 m footprint and 35 m height are by
   eye from your Street View screenshot, it replaces two mapped sheds, and only the street face was visible
+- Procedural noise (`web/js/noise.js`): stains, rain streaks, worn paint, bark and road dust are generated, not surveyed. The
+  Unreal materials get a simpler version (two noise layers), untested
 - Beveled edges on the player's car, traffic car and bus: outlines traced from your sheets; how far each part stands out or
   sits in is by eye
 - City bus: 9.5 m long, scaled from your sheet, which shows only the door side. The right side is the same picture with the

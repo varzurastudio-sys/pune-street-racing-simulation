@@ -1,5 +1,5 @@
 // Original low-poly traffic: auto-rickshaw (auto.js), scooter, motorcycle, pedestrians. The car and the bus are textured GLBs.
-import * as T from 'three'; import { buildAuto } from './auto.js'; import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js'; import { mergeVertices } from '../lib/addons/utils/BufferGeometryUtils.js';
+import * as T from 'three'; import { buildAuto } from './auto.js'; import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js'; import { mergeVertices } from '../lib/addons/utils/BufferGeometryUtils.js'; import { dust } from './noise.js';
 const cache = {};
 class G {
   constructor() { this.p = []; this.c = []; }
@@ -35,12 +35,12 @@ export let kwidMat; export async function loadKwid() {
   kwidMat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `float pm = clamp((diffuseColor.a - .4) / .55, 0., 1.);
 #if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
 diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, pm);
-#endif`).replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.a = 1.;'); };
+#endif`).replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.a = 1.;'); }; dust(kwidMat, .8);
 }
 // City bus: textured GLB built from the owner's sheet (tools/build_bus.py)
 export let busMat; export async function loadBus() {
   const o = (await new GLTFLoader().loadAsync('assets/bus.glb')).scene.getObjectByName('Bus'); cache.bus = o.geometry; o.material.map.anisotropy = 8;
-  busMat = new T.MeshStandardMaterial({ name: 'M_Bus', map: o.material.map, normalMap: o.material.normalMap, normalScale: o.material.normalScale, roughness: .32, metalness: .1, side: T.DoubleSide, alphaTest: .3 });
+  busMat = new T.MeshStandardMaterial({ name: 'M_Bus', map: o.material.map, normalMap: o.material.normalMap, normalScale: o.material.normalScale, roughness: .32, metalness: .1, side: T.DoubleSide, alphaTest: .3 }); dust(busMat, .8);
 }
 export const matFor = (k, plain) => k === 'kwid' ? kwidMat : k === 'bus' ? busMat : plain;
 export const vehicleGeo = k => cache[k] ||= make[k]();

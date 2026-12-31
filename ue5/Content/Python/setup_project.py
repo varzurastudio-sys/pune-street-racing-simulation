@@ -86,6 +86,8 @@ def build(name, d, mpc):
     else:
         rough = node(X.MaterialExpressionLinearInterpolate); link(const(d['rough']), '', rough, 'A'); link(const(min(d['rough'], .16)), '', rough, 'B'); link(weather('Wetness'), '', rough, 'Alpha'); out(rough, '', MP.MP_ROUGHNESS); out(const(d['metal']), '', MP.MP_METALLIC)
         dark = node(X.MaterialExpressionLinearInterpolate); link(const(1), '', dark, 'A'); link(const(.62), '', dark, 'B'); link(weather('Wetness'), '', dark, 'Alpha'); col = op(X.MaterialExpressionMultiply, col, dark)
+        if name.startswith('M_City') and d['mode'] == 'OPAQUE':          # procedural noise in world space: blotches and grain that hide texture tiling
+            for scale, lo, hi in ((.002, .72, 1.18), (.03, .88, 1.1)): nz = node(X.MaterialExpressionNoise); nz.set_editor_property('scale', scale); nz.set_editor_property('levels', 2); nz.set_editor_property('quality', 1); nz.set_editor_property('output_min', lo); nz.set_editor_property('output_max', hi); col = op(X.MaterialExpressionMultiply, col, nz)
         if d['emissive']: out(op(X.MaterialExpressionMultiply, sample(texture(d['emissive'])), op(X.MaterialExpressionMultiply, weather('Night'), const(6)), 'RGB'), '', MP.MP_EMISSIVE_COLOR)
     out(col, '', MP.MP_BASE_COLOR); ML.recompile_material(m); lib.save_loaded_asset(m); return m
 

@@ -1,5 +1,5 @@
 // The player's hatchback: GLB body (built from ref01), paint/lamps shader patch, wheels, and a right-hand-drive cockpit modelled on ref02.
-import * as T from 'three'; import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js'; import { board } from './textures.js';
+import * as T from 'three'; import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js'; import { board } from './textures.js'; import { dust } from './noise.js';
 let base, mask; const Y = new T.Vector3(0, 1, 0), Xa = new T.Vector3(1, 0, 0), q1 = new T.Quaternion, q2 = new T.Quaternion;
 export async function loadCar() { base = await new GLTFLoader().loadAsync('assets/altroz.glb'); mask = await new T.TextureLoader().loadAsync('assets/altroz_mask.png'); mask.flipY = false; }
 export const PAINTS = { Red: 0xa50614, White: 0xd9d9d4, Blue: 0x0d3a86, Grey: 0x3b3f45, Gold: 0x9a6a1c, Green: 0x0c4a35 };
@@ -10,7 +10,7 @@ export class CarView {
     c.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (o.material.name !== 'CarBody') return; const m = o.material = new T.MeshPhysicalMaterial({ map: o.material.map, normalMap: o.material.normalMap, normalScale: o.material.normalScale, roughnessMap: o.material.roughnessMap, metalnessMap: o.material.metalnessMap, emissiveMap: o.material.emissiveMap, emissive: 0xffffff, alphaTest: .5, side: T.DoubleSide, clearcoat: 1, clearcoatRoughness: .035, envMapIntensity: 1.35 }); o.receiveShadow = false;
       m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nlP=position;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 lP;uniform sampler2D uM;uniform vec3 uPaint;uniform vec4 uL;uniform float uCut;').replace('#include <map_fragment>', '#include <map_fragment>\nif(uCut>.5&&lP.y>.955&&lP.z<1.12)discard;vec4 mk=texture2D(uM,vMapUv);diffuseColor.rgb=mix(diffuseColor.rgb,uPaint*(mk.g/.72),mk.r);')
-          .replace('#include <emissivemap_fragment>', 'vec4 em=texture2D(emissiveMap,vEmissiveMapUv);float sd=sign(lP.x);float ind=sd>0.?uL.z:uL.w;totalEmissiveRadiance=em.r*vec3(1.,.03,.015)*(.25+uL.x*7.)+em.g*vec3(.95,.97,1.)*(.55+uL.y*6.)+max(em.r*step(.6,abs(lP.x)),em.g*step(.52,abs(lP.x)))*vec3(1.,.38,.02)*ind*6.;'); }; });
+          .replace('#include <emissivemap_fragment>', 'vec4 em=texture2D(emissiveMap,vEmissiveMapUv);float sd=sign(lP.x);float ind=sd>0.?uL.z:uL.w;totalEmissiveRadiance=em.r*vec3(1.,.03,.015)*(.25+uL.x*7.)+em.g*vec3(.95,.97,1.)*(.55+uL.y*6.)+max(em.r*step(.6,abs(lP.x)),em.g*step(.52,abs(lP.x)))*vec3(1.,.38,.02)*ind*6.;'); }; dust(m, .3); });
     this.lamps = new T.Group; this.g.add(this.lamps);
     if (cockpit) this.cockpit();
   }
