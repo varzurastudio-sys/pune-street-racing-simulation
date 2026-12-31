@@ -4,6 +4,7 @@ import sys,json,struct,io
 import numpy as np
 from PIL import Image,ImageFilter
 from scipy.ndimage import gaussian_filter,gaussian_filter1d
+from relief import Relief,normal_map,mirror
 src,out=sys.argv[1:3]; im=np.asarray(Image.open(src).convert('RGB')).astype(float)/255
 L,W,H=3.99,1.755,1.523; FX,RX=.80,3.301; WR=.315; TW=.195; TRACK=1.505
 # metric -> pixel for each view
@@ -33,6 +34,25 @@ def fix(I,lamps):
     return I,paint,g
 def px(fn,a,b,w,h,u0,u1,v0,v1): return None
 def rs(fn): return fn
+# ---------- bevels traced on the sheet: glass, lamps, grille, body creases, shut lines
+R=Relief(im)
+for p in([(332,655),(386,600),(440,576),(492,563),(482,640),(420,650)],[(516,641),(520,563),(620,566),(655,581),(655,628)]): R.panel(p,-.003,4)
+R.crease([(40,716),(120,690),(200,676),(300,674),(480,655),(600,638),(690,628),(740,640)],.014,11);R.crease([(276,796),(400,784),(520,776),(618,775)],.014,9);R.crease([(268,742),(420,730),(560,712),(640,680),(700,650)],.012,11);R.crease([(560,742),(600,706),(650,676),(720,668),(790,690)],.012,9)
+arc=lambda x,y,r,a,b:[(x+r*np.cos(t),y-r*np.sin(t)) for t in np.radians(np.linspace(a,b,40))]
+for x in(184,709): R.crease(arc(x,801,70,-8,188),.016,4);R.crease(arc(x,801,92,10,165),.01,8)
+R.rect(426,674,478,692,-.016,5,8);R.rect(430,678,474,686,.02,3,3);R.panel([(40,716),(88,678),(160,672),(128,700),(62,716)],.012,4);R.panel([(50,744),(88,733),(74,784),(60,776)],-.02,4);R.panel([(724,650),(800,640),(810,668),(752,672)],.016,5);R.disc(741,690,19,-.006,3);R.crease([(740,752),(790,742),(812,700)],.012,7)
+for m in(0,1):
+    f=lambda p:mirror(p,419) if m else p
+    R.panel(f([(200,184),(286,230),(276,248),(240,244),(200,226),(196,204)]),.014,5);R.panel(f([(188,262),(238,294),(216,336),(192,338)]),-.024,5);R.crease(f([(288,154),(262,184),(246,204)]),.016,7);R.crease(f([(172,250),(240,268),(300,275)]),.012,8);R.crease(f([(176,366),(232,376),(280,380)]),.012,5)
+R.panel([(286,222),(552,222),(560,240),(500,260),(419,265),(338,260),(278,240)],-.016,4);R.disc(419,245,19,.02,4);R.panel([(262,322),(576,322),(606,350),(588,374),(250,374),(232,350)],-.024,5);[R.crease([(246,y),(592,y)],.01,2.5) for y in(334,346,358)];R.panel([(244,148),(272,56),(566,56),(594,148)],-.01,4)
+for m in(0,1):
+    f=lambda p:mirror(p,1255.5) if m else p
+    R.panel(f([(1040,186),(1062,162),(1146,160),(1138,182),(1090,188),(1050,198)]),.018,5);R.panel(f([(1060,292),(1122,290),(1116,302),(1066,302)]),-.012,3);R.crease(f([(1022,300),(1050,270),(1080,262)]),.014,8);R.panel(f([(1084,356),(1100,338),(1114,340),(1108,358)]),.012,3)
+R.panel([(1076,140),(1112,78),(1140,70),(1370,70),(1398,78),(1434,140),(1400,146),(1110,146)],-.012,4);R.crease([(1080,262),(1130,268),(1380,268),(1430,262)],.016,9);R.panel([(1090,372),(1128,332),(1382,332),(1420,372)],.014,4);R.disc(1255.5,175,18,.016,4);R.crease([(1100,212),(1180,206),(1330,206),(1410,212)],.012,6);R.grooves(1040,205,1470,330,.004,.12)
+R.panel([(1086,566),(1218,574),(1212,694),(1218,804),(1086,822),(1070,694)],-.01,4);R.panel([(1560,570),(1600,590),(1608,694),(1600,800),(1560,812)],-.01,4)
+for m in(0,1): f=lambda p:[(x,1389-y) for x,y in p] if m else p;R.crease(f([(915,612),(980,586),(1062,572)]),.016,9);R.crease(f([(1222,590),(1530,584)]),.008,5)
+HA=np.zeros((AH,AW));HA[:800]=R(*side(sx,sz));HA[800:1680,:1024]=R(*front(fy,fz));HA[800:1680,1024:]=R(*rear(fy,fz))[:,::-1];HA[1680:]=R(*top(tx,ty));MX=np.full((AH,1),(L+2*E0)/2048);MX[800:1680]=(W+2*E0)/1024;MY=np.full((AH,1),(H+2*E0)/800);MY[800:1680]=(H+2*E0)/880;MY[1680:]=(W+2*E0)/880
+nrm=normal_map(gaussian_filter(HA,1.2),MX,MY)
 def ibox(view,x0,x1,y0,y1): # source pixel box -> atlas-local box
     if view=='S': return ((np.interp(x0,[31,184,709,817],[0,FX,RX,L])+E0)/(L+2*E0)*2048,(np.interp(x1,[31,184,709,817],[0,FX,RX,L])+E0)/(L+2*E0)*2048,(H+E0-(868-y0)*H/323)/(H+2*E0)*800,(H+E0-(868-y1)*H/323)/(H+2*E0)*800)
     c,k=(1255.5,W/473);f=lambda p:(p-c)*k
@@ -125,7 +145,7 @@ if (fnv[:,1]*pos[tri].mean(1)[:,1]).sum()<0: tri=tri[:,::-1];fnv=-fnv
 N=np.zeros_like(pos);[np.add.at(N,tri[:,k],fnv) for k in range(3)]
 N/=np.linalg.norm(N,axis=1)[:,None]+1e-9
 # per-face planar projection
-fn=fnv/(np.linalg.norm(fnv,axis=1)[:,None]+1e-12);cen=pos[tri].mean(1)
+fq=np.repeat(fnv[::2]+fnv[1::2],2,0);fn=fq/(np.linalg.norm(fq,axis=1)[:,None]+1e-12);cen=pos[tri].mean(1);cen=np.repeat((cen[::2]+cen[1::2])/2,2,0)   # whole quads share a view: no saw-tooth seams
 uv_s=lambda p:np.c_[(p[:,0]+E0)/(L+2*E0)*2048,(H+E0-p[:,2])/(H+2*E0)*800]
 uv_f=lambda p:np.c_[(p[:,1]+W/2+E0)/(W+2*E0)*1024,(H+E0-p[:,2])/(H+2*E0)*880+800]
 uv_r=lambda p:np.c_[(-p[:,1]+W/2+E0)/(W+2*E0)*1024+1024,(H+E0-p[:,2])/(H+2*E0)*880+800]
@@ -204,9 +224,9 @@ def glb(path,skinned):
         d=dict(bufferView=view(a.tobytes(),tgt),componentType=ct,count=len(a),type=ty)
         if ty=='VEC3': d.update(min=a.min(0).tolist(),max=a.max(0).tolist())
         acc.append(d);return len(acc)-1
-    for b,mt in((png(base_img.resize((AW//1,AH//1)),'PNG',optimize=True),'image/png'),(png(sr(orm).resize((512,640)),'PNG'),'image/png'),(png(emi.resize((1024,1280)),'PNG',optimize=True),'image/png'),(png(sr(face),'JPEG',quality=92),'image/jpeg')): img.append(dict(bufferView=view(b),mimeType=mt))
+    for b,mt in((png(base_img.resize((AW//1,AH//1)),'PNG',optimize=True),'image/png'),(png(sr(orm).resize((512,640)),'PNG'),'image/png'),(png(emi.resize((1024,1280)),'PNG',optimize=True),'image/png'),(png(sr(face),'JPEG',quality=92),'image/jpeg'),(png(nrm,'JPEG',quality=93,subsampling=0),'image/jpeg')): img.append(dict(bufferView=view(b),mimeType=mt))
     T=lambda i:dict(index=i)
-    mats=[dict(name='CarBody',alphaMode='MASK',alphaCutoff=.5,pbrMetallicRoughness=dict(baseColorTexture=T(0),metallicRoughnessTexture=T(1)),emissiveTexture=T(2),emissiveFactor=[0,0,0],doubleSided=True),
+    mats=[dict(name='CarBody',alphaMode='MASK',alphaCutoff=.5,pbrMetallicRoughness=dict(baseColorTexture=T(0),metallicRoughnessTexture=T(1)),emissiveTexture=T(2),normalTexture=T(4),emissiveFactor=[0,0,0],doubleSided=True),
           dict(name='CarTrim',doubleSided=True,pbrMetallicRoughness=dict(baseColorFactor=[.012,.012,.014,1],metallicFactor=0,roughnessFactor=.35)),
           dict(name='CarWheel',pbrMetallicRoughness=dict(baseColorTexture=T(3),metallicFactor=.25,roughnessFactor=.55))]
     pr=lambda p,n,u,i,m,j=None:dict(material=m,indices=ac(i.astype('<u4').reshape(-1),5125,'SCALAR',34963),attributes=dict(POSITION=ac(p,5126,'VEC3'),NORMAL=ac(n,5126,'VEC3'),TEXCOORD_0=ac(u.astype('<f4'),5126,'VEC2'),**({} if j is None else dict(JOINTS_0=ac(np.tile(np.array([j,0,0,0],'u1'),(len(p),1)),5121,'VEC4'),WEIGHTS_0=ac(np.tile(np.array([1,0,0,0],'<f4'),(len(p),1)),5126,'VEC4')))))
@@ -226,7 +246,7 @@ def glb(path,skinned):
     else:
         J=dict(meshes=[dict(name='Body',primitives=[pr(bp,bn,bodyU,bi(bp,bn,bodyI),0),pr(tpv,tn,trim[2],bi(tpv,tn,trim[3]),1)]),dict(name='Wheel',primitives=[pr(wp,wn,u,wi,2)])],
                nodes=[dict(name='Body',mesh=0)]+[dict(name=a,mesh=1,translation=[x,WR,z],**({} if x>0 else dict(rotation=[0,1,0,0]))) for a,x,z in wpos],scenes=[dict(nodes=[0,1,2,3,4])])
-    J.update(asset=dict(version='2.0',generator='build_car.py'),scene=0,accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(buf))],materials=mats,images=img,textures=[dict(source=k,sampler=0) for k in range(4)],samplers=[dict(magFilter=9729,minFilter=9987,wrapS=33071,wrapT=33071)])
+    J.update(asset=dict(version='2.0',generator='build_car.py'),scene=0,accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(buf))],materials=mats,images=img,textures=[dict(source=k,sampler=0) for k in range(5)],samplers=[dict(magFilter=9729,minFilter=9987,wrapS=33071,wrapT=33071)])
     while len(buf)%4: buf.append(0)
     J['buffers'][0]['byteLength']=len(buf);j=json.dumps(J,separators=(',',':')).encode();j+=b' '*(-len(j)%4)
     open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(buf))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(buf),0x004E4942)+bytes(buf))

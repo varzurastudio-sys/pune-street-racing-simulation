@@ -1,0 +1,48 @@
+"""Beveled detail for the vehicle builders: outlines traced on the reference sheet become a height field in metres, then a glTF normal map."""
+import io
+import numpy as np
+from PIL import Image,ImageDraw
+from scipy.ndimage import distance_transform_edt as edt,map_coordinates,gaussian_filter,grey_closing
+K=2
+class Relief:
+    def __init__(s,im): s.im=im;s.h=np.zeros((im.shape[0]*K,im.shape[1]*K),np.float32)
+    def _crop(s,p,m):
+        p=np.asarray(p,float)*K;a=np.maximum(np.floor(p.min(0)-m*K).astype(int),0);b=np.minimum(np.ceil(p.max(0)+m*K).astype(int),[s.h.shape[1],s.h.shape[0]]);return p-a,a,b-a
+    def panel(s,poly,depth,bevel=3):          # raised (+) or sunk (-) area with a rounded bevel, `bevel` source pixels wide
+        p,a,n=s._crop(poly,2);I=Image.new('L',tuple(n),0);ImageDraw.Draw(I).polygon([tuple(q) for q in p],fill=1);t=np.clip(edt(np.asarray(I))/(bevel*K),0,1);s.h[a[1]:a[1]+n[1],a[0]:a[0]+n[0]]+=depth*np.sin(t*np.pi/2)
+    def rect(s,x0,y0,x1,y1,depth,bevel=3,r=3):
+        q=[(cx+sx*r*np.cos(a),cy+sy*r*np.sin(a)) for cx,cy,sx,sy,o in((x1-r,y0+r,1,-1,1),(x0+r,y0+r,-1,-1,0),(x0+r,y1-r,-1,1,1),(x1-r,y1-r,1,1,0)) for a in(np.linspace(0,np.pi/2,5) if o else np.linspace(np.pi/2,0,5))];s.panel(q,depth,bevel)
+    def disc(s,x,y,r,depth,bevel=3): s.panel([(x+r*np.cos(a),y+r*np.sin(a)) for a in np.linspace(0,2*np.pi,48,endpoint=False)],depth,bevel)
+    def crease(s,line,amp,w):                 # body line: sharp on the line, fading over w source pixels
+        p,a,n=s._crop(line,w*4);I=Image.new('L',tuple(n),1);ImageDraw.Draw(I).line([tuple(q) for q in p],fill=0,width=1);d=edt(np.asarray(I))/(w*K);s.h[a[1]:a[1]+n[1],a[0]:a[0]+n[0]]+=amp*np.exp(-np.sqrt(d*d+.02))
+    def grooves(s,x0,y0,x1,y1,depth,lo=.3):   # shut lines and vents: thin dark lines on bright panels of the sheet
+        l=s.im[y0:y1,x0:x1].mean(-1);c=grey_closing(l,(7,7));g=np.clip((c-l)/.18-.25,0,1)*(c>lo);g=np.kron(gaussian_filter(g,.5),np.ones((K,K)));s.h[y0*K:y1*K,x0*K:x1*K]-=depth*g
+    def __call__(s,px,py): return map_coordinates(s.h,[np.asarray(py)*K,np.asarray(px)*K],order=1,mode='nearest')
+def normal_map(h,mx,my,k=1.):                 # h in metres on the atlas; mx, my = metres per atlas pixel (arrays or numbers)
+    h=gaussian_filter(h,.8);dy,dx=np.gradient(h);n=np.dstack([-dx/mx*k,dy/my*k,np.ones_like(h)]);n/=np.linalg.norm(n,axis=-1,keepdims=True);return Image.fromarray(np.round((n*.5+.5)*255).astype('uint8'))
+def webp(img): b=io.BytesIO();img.save(b,'WEBP',quality=92,method=6);return b.getvalue()
+mirror=lambda p,c:[(2*c-x,y) for x,y in p]
+def resample(q,n,bend):                       # n points along a curve, closer together where it turns
+    q=np.asarray(q,float);d=np.diff(q,axis=0);l=np.hypot(*d.T);a=np.unwrap(np.arctan2(d[:,1],d[:,0]));w=l+bend*np.r_[abs(np.diff(a)),0];t=np.r_[0,np.cumsum(w)];s=np.linspace(0,t[-1],n);return np.c_[np.interp(s,t,q[:,0]),np.interp(s,t,q[:,1])]
+def tube(path,r,n=10):                        # rounded arm: (points, normals, triangles); r = radius per point
+    p=np.asarray(path,float);r=np.broadcast_to(r,len(p));d=np.gradient(p,axis=0);d/=np.linalg.norm(d,axis=1)[:,None];P=[];N=[];T=[]
+    up=np.array([0,0,1.]) if abs(d[0,2])<.9 else np.array([1.,0,0])
+    for i in range(len(p)):
+        e=np.cross(d[i],up);e/=np.linalg.norm(e);up=np.cross(e,d[i])
+        for a in np.linspace(0,2*np.pi,n,endpoint=False): v=e*np.cos(a)+up*np.sin(a);P.append(p[i]+v*r[i]);N.append(v)
+    for i in range(len(p)-1):
+        for j in range(n): k=(j+1)%n;T+=[(i*n+j,i*n+k,i*n+n+j),(i*n+k,i*n+n+k,i*n+n+j)]
+    for c,o in((0,0),(len(p)-1,(len(p)-1)*n)): T+=[(o,o+j,o+j+1) for j in range(1,n-1)]
+    return np.array(P),np.array(N),T
+def rbox(c,h,r,yaw=0,m=3):                    # box with rounded edges of radius r
+    c,h=np.array(c,float),np.array(h,float);r=min(r,h.min()*.98);P=[];N=[];T=[];cs,sn=np.cos(yaw),np.sin(yaw);R=np.array([[cs,-sn,0],[sn,cs,0],[0,0,1]])
+    a=np.linspace(-np.pi/4,np.pi/4,m+1);g=np.r_[np.tan(a[:m//2+1]),np.tan(a[-(m//2+1):])] if m%2 else np.tan(a);sd=np.r_[-np.ones(m//2+1),np.ones(len(g)-m//2-1)]
+    for ax in range(3):
+        for s in(-1,1):
+            o=[i for i in range(3) if i!=ax];b=len(P);w=len(g)
+            for i in range(w):
+                for j in range(w): v=np.zeros(3);v[ax]=s;v[o[0]]=g[i];v[o[1]]=g[j];k=np.zeros(3);k[ax]=s;k[o[0]]=sd[i];k[o[1]]=sd[j];v/=np.linalg.norm(v);P.append(c+R@(k*(h-r)+v*r));N.append(R@v)
+            T+=[t for i in range(w-1) for j in range(w-1) for t in((b+i*w+j,b+i*w+j+1,b+i*w+w+j),(b+i*w+j+1,b+i*w+w+j+1,b+i*w+w+j))]
+    return np.array(P),np.array(N),T
+def ribbon(rings,closed=False):               # rows of points -> (points, smooth normals, triangles)
+    R=np.asarray(rings,float);a,b=R.shape[:2];P=R.reshape(-1,3);T=np.array([t for i in range(a-1) for j in range(b if closed else b-1) for t in((i*b+j,i*b+(j+1)%b,i*b+b+j),(i*b+(j+1)%b,i*b+b+(j+1)%b,i*b+b+j))]);f=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);N=np.zeros_like(P);[np.add.at(N,T[:,k],f) for k in range(3)];return P,N/(np.linalg.norm(N,axis=1)[:,None]+1e-9),T

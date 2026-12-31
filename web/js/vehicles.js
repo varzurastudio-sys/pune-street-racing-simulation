@@ -31,7 +31,7 @@ const make = {
 // Traffic car: textured GLB built from the owner's sheet. Texture alpha marks body paint, which takes the per-instance colour.
 export let kwidMat; export async function loadKwid() {
   const o = (await new GLTFLoader().loadAsync('assets/kwid.glb')).scene.getObjectByName('Kwid'); cache.kwid = o.geometry; o.material.map.anisotropy = 4;
-  kwidMat = new T.MeshStandardMaterial({ name: 'M_Kwid', map: o.material.map, roughness: .3, metalness: .1, side: T.DoubleSide, alphaTest: .2 });
+  kwidMat = new T.MeshStandardMaterial({ name: 'M_Kwid', map: o.material.map, normalMap: o.material.normalMap, normalScale: o.material.normalScale, roughness: .3, metalness: .1, side: T.DoubleSide, alphaTest: .2 });
   kwidMat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `float pm = clamp((diffuseColor.a - .4) / .55, 0., 1.);
 #if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
 diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, pm);
@@ -40,7 +40,7 @@ diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, pm);
 // City bus: textured GLB built from the owner's sheet (tools/build_bus.py)
 export let busMat; export async function loadBus() {
   const o = (await new GLTFLoader().loadAsync('assets/bus.glb')).scene.getObjectByName('Bus'); cache.bus = o.geometry; o.material.map.anisotropy = 8;
-  busMat = new T.MeshStandardMaterial({ name: 'M_Bus', map: o.material.map, roughness: .32, metalness: .1, side: T.DoubleSide, alphaTest: .3 });
+  busMat = new T.MeshStandardMaterial({ name: 'M_Bus', map: o.material.map, normalMap: o.material.normalMap, normalScale: o.material.normalScale, roughness: .32, metalness: .1, side: T.DoubleSide, alphaTest: .3 });
 }
 export const matFor = (k, plain) => k === 'kwid' ? kwidMat : k === 'bus' ? busMat : plain;
 export const vehicleGeo = k => cache[k] ||= make[k]();

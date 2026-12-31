@@ -1684,9 +1684,9 @@
  },
  "CarBody": {
   "base": "T_SK_Altroz_84.png",
-  "normal": null,
-  "emissive": "T_SK_Altroz_85.jpg",
-  "mr": "T_SK_Altroz_86.jpg",
+  "normal": "T_SK_Altroz_85.jpg",
+  "emissive": "T_SK_Altroz_86.jpg",
+  "mr": "T_SK_Altroz_87.jpg",
   "color": [
    1,
    1,
@@ -1717,7 +1717,7 @@
   "vcol": false
  },
  "CarWheel": {
-  "base": "T_Wheel_91.jpg",
+  "base": "T_Wheel_94.jpg",
   "normal": null,
   "emissive": null,
   "mr": null,
@@ -1734,8 +1734,8 @@
   "vcol": false
  },
  "M_Kwid": {
-  "base": "T_Traffic_88.png",
-  "normal": null,
+  "base": "T_Traffic_89.png",
+  "normal": "T_Traffic_90.jpg",
   "emissive": null,
   "mr": null,
   "color": [
@@ -1768,8 +1768,8 @@
   "vcol": true
  },
  "M_Bus": {
-  "base": "T_Traffic_89.png",
-  "normal": null,
+  "base": "T_Traffic_91.png",
+  "normal": "T_Traffic_92.jpg",
   "emissive": null,
   "mr": null,
   "color": [
@@ -1785,7 +1785,7 @@
   "vcol": false
  },
  "M_Leaves": {
-  "base": "T_Tree_90.png",
+  "base": "T_Tree_93.png",
   "normal": null,
   "emissive": null,
   "mr": null,

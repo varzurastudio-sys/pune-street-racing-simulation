@@ -26,7 +26,7 @@ Not in the Unreal version yet: sound, replay, cinematic replay cameras, settings
 ## Structure
 - `web/js`: physics (240 Hz car model), world (map and collision), ai, city (geometry), textures, vehicles, carview, traffic, env (weather), audio, main (modes, HUD, menus)
 - `ue5/Source/PuneStreetDrive`: MapSubsystem, VehiclePawn, AIDriver, GameMode, Traffic, Weather, HUD
-- `tools`: fetch_overture.py > bake_map.py > (web) > export_ue_assets.cjs > pack_ue_assets.py; build_car.py makes the player's car, build_kwid.py the traffic car, build_bus.py the city bus; rohan_patch.py is applied by bake_map.py
+- `tools`: fetch_overture.py > bake_map.py > (web) > export_ue_assets.cjs > pack_ue_assets.py; build_car.py makes the player's car, build_kwid.py the traffic car, build_bus.py the city bus, relief.py their beveled edges; rohan_patch.py is applied by bake_map.py
 - `tests`: `node tests/physics.test.mjs`; `node tests/game.test.cjs race|free|ui` (needs Playwright; set CHROME to your browser path)
 
 ## Geography: what is real and what is not
@@ -47,6 +47,8 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
   Shop, gym and clinic names are fictional
 - White block under construction west of the towers: not on the map. Its place, 30 x 20 m footprint and 35 m height are by
   eye from your Street View screenshot, it replaces two mapped sheds, and only the street face was visible
+- Beveled edges on the player's car, traffic car and bus: outlines traced from your sheets; how far each part stands out or
+  sits in is by eye
 - City bus: 9.5 m long, scaled from your sheet, which shows only the door side. The right side is the same picture with the
   doors replaced by windows
 - West Avenue near the bend, by eye from your two Street View screenshots: Camelot uses its mapped outline, but its height,
