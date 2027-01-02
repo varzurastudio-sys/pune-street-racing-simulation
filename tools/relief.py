@@ -5,7 +5,7 @@ from PIL import Image,ImageDraw
 from scipy.ndimage import distance_transform_edt as edt,map_coordinates,gaussian_filter,grey_closing
 K=2
 class Relief:
-    def __init__(s,im): s.im=im;s.h=np.zeros((im.shape[0]*K,im.shape[1]*K),np.float32);s.g=s.h.copy()
+    def __init__(s,im): s.im=im;s.h=np.zeros((im.shape[0]*K,im.shape[1]*K),np.float32);s.g=s.h.copy();s.d=s.h.copy()
     def _crop(s,p,m):
         p=np.asarray(p,float)*K;a=np.maximum(np.floor(p.min(0)-m*K).astype(int),0);b=np.minimum(np.ceil(p.max(0)+m*K).astype(int),[s.h.shape[1],s.h.shape[0]]);return p-a,a,b-a
     def panel(s,poly,depth,bevel=3):          # raised (+) or sunk (-) area with a rounded bevel, `bevel` source pixels wide
@@ -14,13 +14,23 @@ class Relief:
         q=[(cx+sx*r*np.cos(a),cy+sy*r*np.sin(a)) for cx,cy,sx,sy,o in((x1-r,y0+r,1,-1,1),(x0+r,y0+r,-1,-1,0),(x0+r,y1-r,-1,1,1),(x1-r,y1-r,1,1,0)) for a in(np.linspace(0,np.pi/2,5) if o else np.linspace(np.pi/2,0,5))];s.panel(q,depth,bevel)
     def disc(s,x,y,r,depth,bevel=3): s.panel([(x+r*np.cos(a),y+r*np.sin(a)) for a in np.linspace(0,2*np.pi,48,endpoint=False)],depth,bevel)
     def crease(s,line,amp,w):                 # body line: sharp on the line, fading over w source pixels
-        p,a,n=s._crop(line,w*4);I=Image.new('L',tuple(n),1);ImageDraw.Draw(I).line([tuple(q) for q in p],fill=0,width=1);d=edt(np.asarray(I))/(w*K);s.h[a[1]:a[1]+n[1],a[0]:a[0]+n[0]]+=amp*np.exp(-np.sqrt(d*d+.02))
+        p,a,n=s._crop(line,w*4);y,x=np.mgrid[:n[1],:n[0]]+.5;d=np.full(x.shape,1e9)
+        for u,v in zip(p[:-1],p[1:]): e=v-u;t=np.clip(((x-u[0])*e[0]+(y-u[1])*e[1])/max(e@e,1e-9),0,1);d=np.minimum(d,(x-u[0]-t*e[0])**2+(y-u[1]-t*e[1])**2)
+        d=np.sqrt(d)/(w*K);s.h[a[1]:a[1]+n[1],a[0]:a[0]+n[0]]+=amp*np.exp(-np.sqrt(d*d+.02))
     def grooves(s,x0,y0,x1,y1,depth,lo=.3):   # shut lines and vents: thin dark lines on bright panels of the sheet
         l=s.im[y0:y1,x0:x1].mean(-1);c=grey_closing(l,(7,7));g=np.clip((c-l)/.18-.25,0,1)*(c>lo);g=np.kron(gaussian_filter(g,.5),np.ones((K,K)));s.h[y0*K:y1*K,x0*K:x1*K]-=depth*g
     def gap(s,line,depth=.007,w=1.1):         # shut line between two panels: a groove `w` source pixels wide; also kept in s.g so the builder can darken it
         k=4;p=np.asarray(line,float);a=np.maximum(np.floor(p.min(0)-4),0);n=(np.ceil(p.max(0)+4)-a).astype(int);I=Image.new('L',tuple(n*K*k),0);q=[tuple(v) for v in (p-a)*K*k];d=ImageDraw.Draw(I);r=w*K*k/2;d.line(q,fill=255,width=max(int(2*r),1),joint='curve');I=np.asarray(I.resize(tuple(n*K),Image.BOX))/255.;x,y=(a*K).astype(int);c=slice(y,y+n[1]*K),slice(x,x+n[0]*K);I=I[:s.h[c].shape[0],:s.h[c].shape[1]];s.h[c]-=depth*I;s.g[c]=np.maximum(s.g[c],I)
+    def _fill(s,poly,f):                      # f(x, y in source pixels) -> height, kept to the outline; goes to s.d, which reaches the normal map but never the mesh
+        p,a,n=s._crop(poly,2);k=4;I=Image.new('L',tuple(n*k),0);ImageDraw.Draw(I).polygon([tuple(q) for q in p*k],fill=255);m=gaussian_filter(np.asarray(I.resize(tuple(n),Image.BOX))/255.,1);y,x=np.mgrid[a[1]:a[1]+n[1],a[0]:a[0]+n[0]]/K;s.d[a[1]:a[1]+n[1],a[0]:a[0]+n[0]]+=m*f(x,y)
+    def mesh(s,poly,cell=5,depth=.004):       # honeycomb grille, `cell` source pixels across
+        def f(x,y): r=np.sqrt(3);u,v=x/cell,y/cell/r*1.0;h=lambda u,v:np.hypot(u-np.round(u),(v-np.round(v))*r);d=np.minimum(h(u,v),h(u-.5,v-.5));return depth*np.clip((d-.30)/.18,0,1)
+        s._fill(poly,f)
+    def flutes(s,poly,pitch=3.5,depth=.0016): # moulded ribs of a lamp lens, broken by a few cross steps
+        s._fill(poly,lambda x,y:depth*(np.abs(np.sin(np.pi*x/pitch))**.8+.35*np.abs(np.sin(np.pi*y/(pitch*3.1)))))
+    def fine(s,px,py): return map_coordinates(s.d,[np.asarray(py)*K,np.asarray(px)*K],order=1,mode='nearest')
     def gaps(s,px,py): return map_coordinates(s.g,[np.asarray(py)*K,np.asarray(px)*K],order=1,mode='nearest')
-    def __call__(s,px,py): return map_coordinates(s.h,[np.asarray(py)*K,np.asarray(px)*K],order=1,mode='nearest')
+    def __call__(s,px,py): return map_coordinates(s.h,[np.asarray(py)*K,np.asarray(px)*K],order=3,prefilter=False,mode='nearest')      # smoothing spline: straight interpolation leaves facets that gloss paint shows
 def normal_map(h,mx,my,k=1.):                 # h in metres on the atlas; mx, my = metres per atlas pixel (arrays or numbers)
     h=gaussian_filter(h,.8);dy,dx=np.gradient(h);n=np.dstack([-dx/mx*k,dy/my*k,np.ones_like(h)]);n/=np.linalg.norm(n,axis=-1,keepdims=True);return Image.fromarray(np.round((n*.5+.5)*255).astype('uint8'))
 def webp(img): b=io.BytesIO();img.save(b,'WEBP',quality=92,method=6);return b.getvalue()
@@ -55,3 +65,9 @@ def soft_mask(size,polys=(),rects=()):        # anti-aliased outline mask, 0..1,
     for p in polys: d.polygon([(x*k+k/2,y*k+k/2) for x,y in p],fill=255)
     for a,b,c,e in rects: d.rectangle((a*k,b*k,(c+1)*k-1,(e+1)*k-1),fill=255)
     return np.asarray(I.resize(size,Image.BOX))/255.
+
+def level(v,m,keep=.25,sigma=26,to=None):     # takes the broad light and shade of the pictures out of body paint (the game lights it), so views meet without a step; seams and edges stay
+    m=np.clip(m,0,1);to=np.median(v[m>.9]) if to is None else to;o=v.copy()
+    for a in((slice(0,800),slice(None)),(slice(800,1680),slice(0,1024)),(slice(800,1680),slice(1024,2048)),(slice(1680,2560),slice(None))):
+        w=gaussian_filter(m[a],sigma)+1e-4;lo=(gaussian_filter(v[a]*m[a],sigma)+1e-4*to)/w;o[a]+=m[a]*(1-keep)*(to-lo)
+    return o

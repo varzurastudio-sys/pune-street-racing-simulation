@@ -5,7 +5,7 @@ import sys,json,struct,io
 import numpy as np
 from PIL import Image,ImageDraw
 from scipy.ndimage import gaussian_filter,binary_dilation
-from relief import Relief,normal_map,mirror,ribbon,soft_mask
+from relief import Relief,normal_map,mirror,ribbon,soft_mask,level
 import vehicle_kit as K
 from vehicle_kit import Kit,box,prism,tube,lathe,ball,rot
 im8=Image.open(sys.argv[1]).convert('RGB');im=np.asarray(im8).astype(float)/255
@@ -54,7 +54,9 @@ R.grooves(905,545,1090,840,.005,.6)
 grid=lambda w,h,u0,u1,v0,v1:np.meshgrid(np.linspace(u0,u1,w),np.linspace(v1,v0,h))
 sx,sz=grid(2048,800,-E0,L+E0,-E0,H+E0);fy,fz=grid(1024,880,-W/2-E0,W/2+E0,-E0,H+E0);tx,ty=grid(2048,880,-E0,L+E0,-W/2-E0,W/2+E0)
 at=np.zeros((AH,AW,6));at[:800]=samp(*side(sx,sz));at[800:1680,:1024]=samp(*front(fy,fz));at[800:1680,1024:]=samp(*rear(fy,fz))[:,::-1];at[1680:2560]=samp(*top(tx,ty))
-hh=np.zeros((AH,AW));hh[:800]=R(*side(sx,sz));hh[800:1680,:1024]=R(*front(fy,fz));hh[800:1680,1024:]=R(*rear(fy,fz))[:,::-1];hh[1680:2560]=R(*top(tx,ty));MX=np.full((AH,1),(L+2*E0)/2048);MX[800:1680]=(W+2*E0)/1024;MY=np.full((AH,1),(H+2*E0)/800);MY[800:1680]=(H+2*E0)/880;MY[1680:2560]=(W+2*E0)/880
+for p in([(233,213),(248,212),(314,227),(318,246),(238,240)],[(228,264),(298,262),(324,293),(290,325),(238,323),(224,300)],[(1069,170),(1096,162),(1147,175),(1136,208),(1074,212)]): R.flutes(p);R.flutes(mirror(p,421 if p[0][0]<800 else 1255))
+R.mesh([(318,226),(400,238),(443,238),(525,226),(531,232),(505,268),(478,283),(365,283),(338,268),(312,232)],4.5,.003);R.mesh([(320,326),(524,326),(556,352),(288,352)],5)
+hh=np.zeros((AH,AW));hh[:800]=R(*side(sx,sz));hh[800:1680,:1024]=R(*front(fy,fz));hh[800:1680,1024:]=R(*rear(fy,fz))[:,::-1];hh[1680:2560]=R(*top(tx,ty));hd=np.zeros((AH,AW));hd[:800]=R.fine(*side(sx,sz));hd[800:1680,:1024]=R.fine(*front(fy,fz));hd[800:1680,1024:]=R.fine(*rear(fy,fz))[:,::-1];hd[1680:2560]=R.fine(*top(tx,ty));MX=np.full((AH,1),(L+2*E0)/2048);MX[800:1680]=(W+2*E0)/1024;MY=np.full((AH,1),(H+2*E0)/800);MY[800:1680]=(H+2*E0)/880;MY[1680:2560]=(W+2*E0)/880
 # ---------- outline
 P=lambda *a:np.array(a,float)
 tpx=P((60,762),(63,735),(70,712),(80,694),(100,676),(150,661),(200,654),(245,647),(270,631),(300,608),(350,582),(385,567),(425,558),(470,553),(560,550),(640,553),(690,562),(714,571),(722,584),(740,606),(762,633),(784,656),(792,682),(797,715),(801,752));bpx=P((60,822),(100,832),(140,836),(300,838),(620,832),(740,824),(775,808),(801,785));hpx=P((898,52),(905,88),(918,112),(938,133),(965,148),(1000,156),(1080,160),(1400,161),(1500,159),(1555,151),(1585,134),(1602,110),(1615,72));fpx=P((60,96),(75,128),(100,146),(130,158),(165,172),(200,185),(235,197),(270,205),(300,208),(345,208),(400,205))
@@ -89,6 +91,7 @@ bk=np.zeros((AH,AW),bool);bk[:800]=(sz<.23);bk[800:1680]=np.tile(fz<.2,(1,2));at
 sd=np.zeros((AH,AW));sd[:800]=R_.gaps(*side(sx,sz));at[...,:3]*=(1-.8*sd)[...,None]
 # palette for the modelled parts sits in the free bottom strip
 pa,po=K.pal_img();n=512;at[2560:,:,:]=0;al[2560:]=.4
+_p=np.clip((al-.4)/.6,0,1);_l=at[...,:3].mean(-1);at[...,:3]*=(level(_l,_p)/np.maximum(_l,.02))[...,None]
 base=Image.fromarray((np.clip(np.dstack([at[...,:3],al]),0,1)*255).round().astype('uint8'));base.paste(Image.fromarray(pa).resize((n,n),Image.NEAREST),(0,2560))
 paint=np.clip((al-.4)/.6,0,1);gl_=np.clip(at[...,4],0,1);lm=np.clip(at[...,5]-at[...,4],0,1);coat=np.clip(paint+gl_+lm,0,1);rough=.60*(1-coat)+paint*.30+gl_*.05+lm*.14;orm=Image.fromarray((np.clip(np.dstack([coat,rough,paint*.12+lm*.15]),0,1)*255).round().astype('uint8'));orm.paste(Image.fromarray(po).resize((n,n),Image.NEAREST),(0,2560))
 class Car(Kit):
@@ -149,7 +152,7 @@ for (h,t_,w) in(((1066,612),(1078,706),.0),((1066,776),(1079,694),.0)): q=topp([
 q=rearp([(1255,146),(1322,136)],.014,8);m.add(tube(q,.006,8,1,0),'plastic');m.add(ball(q[0],[.02,.02,.02],14),'plastic')
 m.add(tube([(1.70,0,H-.01),(1.715,0,H+.02),(1.95,0,H+.2)],[.014,.006,.003],10,1,0),'plastic');m.lv=(0,2);m.add(box([1.9,0,.30],[1.35,.44,.10],.03),'plastic');m.add(box([3.05,0,.25],[.22,.36,.07],.03),'iron');m.add(lathe([(.016,0),(.02,.002),(.02,.10)],20),'steel',(3.52,-.42,.235),rot(2,0))
 CX=(FX+RX)/2;cv=lambda a,o:np.c_[a[:,1],a[:,2],o-a[:,0]];cn=lambda p,n:(cv(p,CX),cv(n,0));D=K.detail(K.lods(m,(26000,8000,2000),conv=cn,parts=(.42,.12,.2)),m,cn)
-G=K.GLB();size=(1536,2304);nm=normal_map(hh,MX,MY)
-G.mat=[K.coat_mat('Kwid',G.image(base.resize(size,Image.LANCZOS),q=91),G.image(orm.resize((768,1152),Image.LANCZOS),q=88),G.image(nm.resize(size,Image.LANCZOS),q=88))]
+G=K.GLB();size=(1536,2304);nm=normal_map(hh+hd,MX,MY)
+G.mat=[K.coat_mat('Kwid',G.image(base.resize(size,Image.LANCZOS),q=91),G.image(orm.resize((768,1152),Image.LANCZOS),q=88),G.image(nm,'JPEG',92))]
 for i,d in enumerate(D): G.mesh.append(dict(name='Kwid'+f'_LOD{i}'*(i>0),primitives=[G.prim(d,0)]));G.nodes.append(dict(name=G.mesh[-1]['name'],mesh=i))
 print('LODs',[len(d[3]) for d in D],'KB',G.save(sys.argv[2],'build_kwid.py'))

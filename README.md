@@ -45,6 +45,13 @@ Then list the vehicle in `NODE` in `web/js/vehicles.js`. The bodies are approxim
 - `grain` (cockpit), `weather` (walls: stains, damp, cracks), `wetPatch` in `city.js` (roads: patches, two sizes of cracks, rain), `leafy` and `bark` (trees)
 - Low quality keeps only dust and baked occlusion on vehicles. These shaders are browser only: the Unreal project gets the same base, roughness and clear-coat maps without the noise layers.
 
+## Normal maps
+All are tangent space with green pointing up (OpenGL style), which three.js and glTF expect; `setup_project.py` flips green for Unreal.
+- **Baked onto the car bodies** (`tools/relief.py`): shut lines, lamp ribs, grille mesh, body creases. They come from height fields traced on the reference sheets, not from scanned or sculpted high-poly models. Altroz and Kwid 2048 x 2560, bus 2048 x 2620. All three levels of detail share the map. The clear coat uses it too
+- **Detail layers** (`surfTex` in `noise.js`): one array texture of six 1024 layers with their own mip chains: tyre tread, tyre sidewall, stitched leather, lamp lens, cement plaster, cast concrete. Tyres, auto and two-wheeler seats and lamps, and the cockpit seats read it through a tangent frame built from screen derivatives
+- **Streets and buildings** (`textures.js`): asphalt and facades are 2048 on high and ultra and 1024 on medium; paving, walls and roofs 1024; potholes, patches, covers, gratings and road paint 512. Low skips the detail layers
+- Gully gratings along the kerbs are decoration at even spacing, not surveyed positions. The brand on the tyres is made up
+
 ## Geography: what is real and what is not
 Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
 

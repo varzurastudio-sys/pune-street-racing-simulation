@@ -4,7 +4,7 @@ import sys,json,struct,io
 import numpy as np
 from PIL import Image,ImageFilter
 from scipy.ndimage import gaussian_filter,gaussian_filter1d
-from relief import Relief,normal_map,mirror,ribbon,soft_mask
+from relief import Relief,normal_map,mirror,ribbon,soft_mask,level
 import vehicle_kit as K
 from vehicle_kit import Kit,box,prism,tube,lathe,ball,rot
 from shapely.geometry import Polygon,Point
@@ -60,11 +60,15 @@ for m in(0,1):
 R.panel([(1076,140),(1112,78),(1140,70),(1370,70),(1398,78),(1434,140),(1400,146),(1110,146)],-.012,4);R.crease([(1080,262),(1130,268),(1380,268),(1430,262)],.016,9);R.panel([(1090,372),(1128,332),(1382,332),(1420,372)],.014,4);R.disc(1255.5,175,18,.016,4);R.crease([(1100,212),(1180,206),(1330,206),(1410,212)],.012,6);R.grooves(1040,205,1470,330,.004,.12)
 R.panel([(1086,566),(1218,574),(1212,694),(1218,804),(1086,822),(1070,694)],-.01,4);R.panel([(1560,570),(1600,590),(1608,694),(1600,800),(1560,812)],-.01,4)
 for m in(0,1): f=lambda p:[(x,1389-y) for x,y in p] if m else p;R.crease(f([(915,612),(980,586),(1062,572)]),.016,9);R.crease(f([(1222,590),(1530,584)]),.008,5)
+for p in([(200,184),(286,230),(276,248),(240,244),(200,226),(196,204)],[(1040,186),(1062,162),(1146,160),(1138,182),(1090,188),(1050,198)]): c=419 if p[0][0]<800 else 1255.5;R.flutes(p);R.flutes(mirror(p,c))
+for p in([(40,716),(88,678),(160,672),(128,700),(62,716)],[(724,650),(800,640),(810,668),(752,672)]): R.flutes(p)
+R.mesh([(262,322),(576,322),(606,350),(588,374),(250,374),(232,350)],6);R.mesh([(286,222),(552,222),(560,240),(500,260),(419,265),(338,260),(278,240)],4,.0025)
 HA=np.zeros((AH,AW));HA[:800]=R(*side(sx,sz));HA[800:1680,:1024]=R(*front2(fy,fz));HA[800:1680,1024:]=R(*rear2(fy,fz))[:,::-1];HA[1680:]=R(*top(tx,ty));MX=np.full((AH,1),(L+2*E0)/2048);MX[800:1680]=(W+2*E0)/1024;MY=np.full((AH,1),(H+2*E0)/800);MY[800:1680]=(H+2*E0)/880;MY[1680:]=(W+2*E0)/880
 GP=np.zeros((AH,AW));GP[:800]=R.gaps(*side(sx,sz));GP[800:1680,1024:]=R.gaps(*rear2(fy,fz))[:,::-1]
 LP=soft_mask((im.shape[1],im.shape[0]),[[(200,184),(286,230),(276,248),(240,244),(200,226),(196,204)],mirror([(200,184),(286,230),(276,248),(240,244),(200,226),(196,204)],419),[(40,716),(88,678),(160,672),(128,700),(62,716)],[(1040,186),(1062,162),(1146,160),(1138,182),(1090,188),(1050,198)],mirror([(1040,186),(1062,162),(1146,160),(1138,182),(1090,188),(1050,198)],1255.5),[(724,650),(800,640),(810,668),(752,672)]])[...,None];sl=lambda a,b:samp2(LP,a,b)[...,0];LM=np.zeros((AH,AW));LM[:800]=sl(*side(sx,sz));LM[800:1680,:1024]=sl(*front2(fy,fz));LM[800:1680,1024:]=sl(*rear2(fy,fz))[:,::-1]
 HA[762:800,0:40]=0
-nrm=normal_map(gaussian_filter(HA,1.2),MX,MY)
+HD=np.zeros((AH,AW));HD[:800]=R.fine(*side(sx,sz));HD[800:1680,:1024]=R.fine(*front2(fy,fz));HD[800:1680,1024:]=R.fine(*rear2(fy,fz))[:,::-1];HD[1680:]=R.fine(*top(tx,ty))
+nrm=normal_map(gaussian_filter(HA,1.2)+HD,MX,MY)
 def ibox(view,x0,x1,y0,y1): # source pixel box -> atlas-local box
     if view=='S': return ((np.interp(x0,[31,184,709,817],[0,FX,RX,L])+E0)/(L+2*E0)*2048,(np.interp(x1,[31,184,709,817],[0,FX,RX,L])+E0)/(L+2*E0)*2048,(H+E0-(868-y0)*H/323)/(H+2*E0)*800,(H+E0-(868-y1)*H/323)/(H+2*E0)*800)
     c,k=(1255.5,W/473);f=lambda p:(p-c)*k
@@ -92,7 +96,7 @@ bg[:800]&=(sz<.30)|(sz>1.0)|(sx<.12)|(sx>L-.10);bg[800:1680]&=np.tile(np.abs(fy)
 from scipy.ndimage import binary_dilation
 bg=binary_dilation(bg,iterations=3);pm[bg]=0;at[bg]=.03
 _b=np.interp(sx,X0([20,31,45,88,110,160,213,240]),(868-np.array([716,712,698,679,671,658,648,640]))*H/323);_n=(sz>_b-.006)&(sx<1.0);pm[:800][_n]=1;gm[:800][_n]=.72   # above the bonnet line the side picture shows only backdrop
-_n=(sx>X0(274))&(sx<X0(338))&(sz>(868-694)*H/323)&(sz<(868-655)*H/323)&(pm[:800]>.5);gm[:800][_n]=.72;pm[1680:][_tl]=1;gm[1680:][_tl]=.72;red=np.array([.62,.012,.03]);gm*=1-.8*GP;at*=(1-.8*GP)[...,None];pm[762:800,0:40]=1;gm[762:800,0:40]=.72
+_n=(sx>X0(274))&(sx<X0(338))&(sz>(868-694)*H/323)&(sz<(868-655)*H/323)&(pm[:800]>.5);gm[:800][_n]=.72;pm[1680:][_tl]=1;gm[1680:][_tl]=.72;red=np.array([.62,.012,.03]);gm=np.clip(level(gm,pm*(gm>.2),to=.72),0,1);gm*=1-.8*GP;at*=(1-.8*GP)[...,None];pm[762:800,0:40]=1;gm[762:800,0:40]=.72
 base=at*(1-pm[...,None])*.85+pm[...,None]*red*(gm[...,None]/.72)
 sr=lambda a:Image.fromarray((np.clip(a,0,1)*255).astype('uint8'))
 base_img=sr(base)
@@ -213,7 +217,7 @@ _p,_n,_u,_t=LL[0];_t=K.simp(_p,_n,K.fixwind(_p,_n,_t),1600,.0004);LL=[(_p,_n,_u,
 _b,_m=BL[0],ML[0];BL=K.detail(BL,body,cv,[_m]);ML=K.detail(ML,m,cv,[_b]);WL=K.detail(WL,wh,wv,ground=False)
 pa,po=[Image.fromarray(x) for x in K.pal_img()];wpos=[('Wheel_FL',TRACK/2,CX-FX),('Wheel_FR',-TRACK/2,CX-FX),('Wheel_RL',TRACK/2,CX-RX),('Wheel_RR',-TRACK/2,CX-RX)]
 def glb(path,skinned):
-    G=K.GLB();b,o,n,e=G.image(base_img,'JPEG',93),G.image(sr(orm).resize((1024,1280),Image.LANCZOS),'JPEG',92),G.image(nrm,'JPEG',93),G.image(emi.resize((1024,1280)),'PNG');cp,co=G.image(pa.convert('RGB'),'PNG'),G.image(po,'PNG')
+    G=K.GLB();b,o,n,e=G.image(base_img,'JPEG',93),G.image(sr(orm).resize((1024,1280),Image.LANCZOS),'JPEG',92),G.image(nrm,'JPEG',94),G.image(emi.resize((1024,1280)),'PNG');cp,co=G.image(pa.convert('RGB'),'PNG'),G.image(po,'PNG')
     G.mat=[dict(K.coat_mat('CarBody',b,o,n),emissiveTexture=e,emissiveFactor=[0,0,0]),K.coat_mat('CarTrim',cp,co),K.coat_mat('CarWheel',cp,co),dict(name='CarLens',alphaMode='BLEND',pbrMetallicRoughness=dict(baseColorFactor=[.30,.34,.38,.07],metallicFactor=0,roughnessFactor=.03))]
     if skinned:
         ue=lambda a:np.c_[a[:,2],a[:,1],-a[:,0]];q=lambda m:(ue(m[0]),ue(m[1]),m[2],m[3]);pr=[G.prim(q(BL[0]),0,0),G.prim(q(ML[0]),1,0),G.prim(q(LL[0]),3,0)]

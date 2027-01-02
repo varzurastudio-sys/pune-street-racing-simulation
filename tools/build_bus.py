@@ -46,6 +46,7 @@ sx,sz=grid(2048,640,-E0,L+E0,-E0,z1);fy,fz=grid(600,800,-W/2-E0,W/2+E0,-E0,z1);t
 at=np.zeros((AH,AW,4));at[...,3]=1;at[:640,:,:3]=samp(im,62+sx*S,853-sz*S);at[640:1280,:,:3]=samp(off,62+sx*S,853-sz*S)
 at[1280:2080,:600,:3]=samp(im,433+fy*130.4,np.interp(fz,[0,.22,2.8,3.35],[452,421,57,14]));at[1280:2080,600:1200,:3]=samp(im,1285-fy*139,np.interp(fz,[0,.25,2.8,3.35],[455,403,74,13]))[:,::1]
 at[2080:,:,:3]=samp(im,945+tx*700/L,715.5-ty*70)
+for m in(0,1): [R.flutes([(x+8*np.cos(t),y+8*np.sin(t)) for t in np.linspace(0,6.1,20)],2.6,.002) for x,y in((866-x if m else x,y) for x,y in((285,328),(295,345),(307,369),(320,391),(309,304)))]
 hh=np.zeros((AH,AW));hh[:640]=R(62+sx*S,853-sz*S);hh[640:1280]=RO(62+sx*S,853-sz*S);hh[1280:2080,:600]=R(433+fy*130.4,np.interp(fz,[0,.22,2.8,3.35],[452,421,57,14]));hh[1280:2080,600:1200]=R(1285-fy*139,np.interp(fz,[0,.25,2.8,3.35],[455,403,74,13]))[:,::1];hh[2080:]=R(945+tx*700/L,715.5-ty*70)
 GP=np.zeros((AH,AW));GP[:640]=R.gaps(62+sx*S,853-sz*S);GP[640:1280]=RO.gaps(62+sx*S,853-sz*S);MX=np.full((AH,1),(L+2*E0)/2048)*np.ones((1,AW));MX[1280:2080]=(W+2*E0)/600;MY=np.full((AH,1),(H+2*E0)/640);MY[1280:2080]=(H+2*E0)/800;MY[2080:]=(W+2*E0)/540
 at[...,:3]*=(1-.75*GP)[...,None]
@@ -129,8 +130,8 @@ wr=[(1136,94),(1434,94),(1446,190),(1438,216),(1400,230),(1172,230),(1132,216),(
 for p_,w_,hh_,at_ in((frontp,.235,.082,(433,398)),(rearp,.21,.072,(1285,386))): q=p_([at_,(at_[0]+1,at_[1])],0,1)[0];d=-1 if p_ is frontp else 1;P_,T_=prism([(-w_,-hh_),(w_,-hh_),(w_,hh_),(-w_,hh_)],.016,.006,3);m.add((P_,T_),'green',q+[d*.004,0,0],K.frame([d,0,0]),lv=(0,1))
 m.add(box([L/2,0,.42],[4.25,.62,.15],.04),'plastic');m.add(box([L/2,0,.52],[4.3,.98,.04],.02),'plastic');m.add(box([4.9,.55,.42],[.9,.35,.16],.05),'iron');m.add(box([6.2,-.5,.42],[.5,.35,.15],.05),'iron')
 cv=lambda p,n:(np.c_[p[:,1],p[:,2],L/2-p[:,0]],np.c_[n[:,1],n[:,2],-n[:,0]]);D=K.detail(K.lods(m,(42000,11000,2600),(.0003,.0014,.004),conv=cv,parts=(.42,.12,.12)),m,cv)
-sr=lambda a,n:Image.fromarray((np.clip(a[...,:n],0,1)*255).round().astype('uint8'));base,om=sr(at,3),sr(orm,3);base.paste(Image.fromarray(pa[...,:3]).resize((PS,PS),Image.NEAREST),(PX,PY));om.paste(Image.fromarray(po).resize((PS,PS),Image.NEAREST),(PX,PY));nm=normal_map(hh,MX,MY)
-G=K.GLB();G.mat=[K.coat_mat('Bus',G.image(base,q=90),G.image(om.resize((1024,1310),Image.LANCZOS),q=88),G.image(nm,q=86))]
+sr=lambda a,n:Image.fromarray((np.clip(a[...,:n],0,1)*255).round().astype('uint8'));base,om=sr(at,3),sr(orm,3);base.paste(Image.fromarray(pa[...,:3]).resize((PS,PS),Image.NEAREST),(PX,PY));om.paste(Image.fromarray(po).resize((PS,PS),Image.NEAREST),(PX,PY));hd=np.zeros((AH,AW));hd[:640]=R.fine(62+sx*S,853-sz*S);hd[640:1280]=RO.fine(62+sx*S,853-sz*S);hd[1280:2080,:600]=R.fine(433+fy*130.4,np.interp(fz,[0,.22,2.8,3.35],[452,421,57,14]));hd[1280:2080,600:1200]=R.fine(1285-fy*139,np.interp(fz,[0,.25,2.8,3.35],[455,403,74,13]))[:,::1];hd[2080:]=R.fine(945+tx*700/L,715.5-ty*70);nm=normal_map(hh+hd,MX,MY)
+G=K.GLB();G.mat=[K.coat_mat('Bus',G.image(base,q=90),G.image(om.resize((1024,1310),Image.LANCZOS),q=88),G.image(nm,'JPEG',91))]
 for i,d in enumerate(D): G.mesh.append(dict(name='Bus'+f'_LOD{i}'*(i>0),primitives=[G.prim(d,0)]));G.nodes.append(dict(name=G.mesh[-1]['name'],mesh=i))
 print('LODs',[len(d[3]) for d in D],'KB',G.save(sys.argv[2],'build_bus.py'))
 if len(sys.argv)>3: base.save(sys.argv[3])

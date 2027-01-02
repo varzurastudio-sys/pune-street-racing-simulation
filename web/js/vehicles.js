@@ -28,7 +28,7 @@ export async function loadVehicles(q = 'high') {
 #if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
 diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, pm);
 #endif
-diffuseColor.a = 1.;`); }; finish(m, { dirt: f === 'bus' ? .8 : 1, flake: f === 'bus' ? .25 : .7 });
+diffuseColor.a = 1.;`); }; finish(m, { dirt: f === 'bus' ? .8 : 1, flake: f === 'bus' ? .25 : f === 'light' ? .4 : .55, parts: f === 'light' });
   }));
 }
 export const matFor = k => mats[NODE[k][0]];

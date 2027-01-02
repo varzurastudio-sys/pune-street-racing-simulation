@@ -12,12 +12,13 @@ from scipy.spatial import cKDTree
 from PIL import Image
 # ---------- PBR palette: name -> sRGB colour, roughness, metalness, clear coat, takes the per-car paint colour
 PAL={'rubber':((26,26,27),.86,0,0,0),'plastic':((30,30,32),.62,0,0,0),'gloss':((10,10,12),.16,0,1,0),'chrome':((214,216,220),.12,1,0,0),'machined':((205,208,213),.27,1,.5,0),'dark':((38,39,42),.34,.7,.6,0),'steel':((168,171,175),.42,.9,0,0),'disc':((150,150,152),.30,1,0,0),
- 'iron':((58,54,52),.66,.6,0,0),'lens':((226,232,238),.06,.1,1,0),'red':((168,10,10),.10,0,1,0),'amber':((240,118,8),.12,0,1,0),'mirror':((190,202,212),.03,1,0,0),'white':((232,232,230),.34,0,1,0),'paint':((240,240,240),.30,0,1,1),'blackpaint':((20,20,22),.24,0,1,0),
- 'yellow':((250,184,10),.28,0,1,0),'canvas':((44,44,48),.92,0,0,0),'piping':((228,228,224),.6,0,0,0),'seat':((112,70,50),.56,0,0,0),'seatdark':((84,50,36),.62,0,0,0),'floor':((52,52,56),.85,0,0,0),'glass':((16,20,23),.04,0,1,0),'khaki':((158,142,110),.9,0,0,0),
+ 'iron':((58,54,52),.66,.6,0,0),'lens':((226,232,238),.06,.035,1,0),'red':((168,10,10),.08,.035,1,0),'amber':((240,118,8),.08,.035,1,0),'mirror':((190,202,212),.03,1,0,0),'white':((232,232,230),.34,0,1,0),'paint':((240,240,240),.30,0,1,1),'blackpaint':((20,20,22),.24,0,1,0),
+ 'yellow':((250,184,10),.28,0,1,0),'canvas':((44,44,48),.92,0,0,0),'piping':((228,228,224),.6,0,0,0),'seat':((112,70,50),.56,.035,0,0),'seatdark':((84,50,36),.62,.035,0,0),'floor':((52,52,56),.85,0,0,0),'glass':((16,20,23),.04,0,1,0),'khaki':((158,142,110),.9,0,0,0),
  'skin':((134,94,70),.6,0,0,0),'hair':((18,15,13),.7,0,0,0),'denim':((42,50,78),.88,0,0,0),'shirt':((122,146,178),.86,0,0,0),'kurta':((178,60,92),.84,0,0,0),'cream':((204,198,186),.86,0,0,0),'helmet':((22,22,24),.14,0,1,0),'maroon':((104,22,24),.16,0,1,0),
  'green':((62,196,60),.30,0,1,0),'grey':((150,152,154),.45,0,0,0),'shoe':((34,28,26),.7,0,0,0),'brass':((190,160,96),.35,1,0,0)}
 PN=list(PAL);CELL=16;PC=8
 def pal_uv(k): i=PN.index(k);return np.array([(i%PC+.5)/PC,(i//PC+.5)/PC])
+# seat, lens, red and amber carry metalness .035: too little to see, enough for the game's shader to tell leather and lamp lenses apart
 def pal_img(): # base colour (alpha = paint mask, .4 fixed / 1 tinted) and packed PBR: R clear coat, G roughness, B metalness
     a=np.zeros((PC*CELL,PC*CELL,4),'u1');o=np.zeros((PC*CELL,PC*CELL,3),'u1')
     for i,(c,r,m,k,t) in enumerate(PAL.values()): s=slice(i//PC*CELL,(i//PC+1)*CELL),slice(i%PC*CELL,(i%PC+1)*CELL);a[s]=[*c,255 if t else 102];o[s]=np.round(np.array([k,r,m])*255)
@@ -182,7 +183,7 @@ def lods(k,counts,errs=(.0004,.002,.007),conv=None,parts=(.55,.22,.2),perr=(.000
         for m in S: [R[j].append(m[j]) for j in range(3)];R[3].append(m[3]+o);o+=len(m[0])
         out.append(tuple(np.concatenate(x) for x in R))
     return out
-def detail(D,k,conv=None,extra=(),ground=True,far=.30,rays=20):   # adds per-vertex data for the shaders: R baked occlusion, G/B direction round the axle (tyres only), A place across the tread
+def detail(D,k,conv=None,extra=(),ground=True,far=.30,rays=20):   # adds per-vertex data for the shaders: R baked occlusion, G/B direction round the axle, longer towards the tread (tyres only), A place across the tread
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
     g=np.arange(rays)+.5;ph=g*2.39996;z=np.sqrt(1-g/rays);r=np.sqrt(g/rays);dirs=np.c_[r*np.cos(ph),r*np.sin(ph),z];W=[(np.asarray(c,float)[None] if conv is None else conv(np.asarray(c,float)[None],np.zeros((1,3)))[0],R_,w) for c,R_,w in k.w];rub=np.asarray(k.uv('rubber'));out=[]
@@ -200,7 +201,7 @@ def detail(D,k,conv=None,extra=(),ground=True,far=.30,rays=20):   # adds per-ver
         if ground: a*=1-.55*np.clip(-N[:,1],0,1)*np.clip(1-P[:,1]/.6,0,1)
         o=np.full((len(P),4),128,'u1');o[:,0]=np.round(np.clip(a,.08,1)*255);rb=np.abs(U-rub).max(1)<2e-3
         for c,R_,w in W:
-            q=P-c.ravel();rr=np.hypot(q[:,1],q[:,2]);j=rb&(np.abs(q[:,0])<w*.56)&(rr<R_*1.04)&(rr>R_*.5);o[j,1]=np.round(127.5+127*q[j,1]/rr[j]);o[j,2]=np.round(127.5+127*q[j,2]/rr[j]);o[j,3]=np.round(np.clip(.5+q[j,0]/w,0,1)*255)
+            q=P-c.ravel();rr=np.hypot(q[:,1],q[:,2]);j=rb&(np.abs(q[:,0])<w*.56)&(rr<R_*1.04)&(rr>R_*.5);e=np.clip((rr[j]/R_-.6)/.4,0,1)*.5+.5;o[j,1]=np.round(127.5+127*e*q[j,1]/rr[j]);o[j,2]=np.round(127.5+127*e*q[j,2]/rr[j]);o[j,3]=np.round(np.clip(.5+q[j,0]/w,0,1)*255)
         out.append((P,N,U,T,o))
     return out
 def farwheel(k,R,w,rim,face='machined',hub='dark',lv=(2,2)): h=w/2;k.add(lathe([(rim,h*.8),(R*.95,h),(R,h*.7),(R,-h*.7),(R*.95,-h),(rim,-h)],18),'rubber',ang=50,lv=lv,body=2);k.add(lathe([(1e-3,h*.5),(rim*.55,h*.55),(rim*.6,h*.6)],12),hub,lv=lv,body=2);k.add(lathe([(rim*.6,h*.6),(rim,h*.8)],14),face,lv=lv,body=2)
