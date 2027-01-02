@@ -83,6 +83,11 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
 - Under vehicles (`ground.js`, every quality level): share of sky hidden by body, floor pan and tyres, drawn on the road.
 - Screen-space light (`lightpass.js`, Medium and up): ambient occlusion on sky light only, short contact shadows, and one bounce of coloured
   light on High and Ultra.
+- Car paint (`finish` in `noise.js`): base coat (roughness 0.20 to 0.35, metal by finish, flakes that flash in sun) under a clear coat
+  (strength 1, index 1.5, roughness about 0.05 to 0.08, up to 0.12 and more only where scratched or dusty). Lacquer goes on paint, glass and lamps
+  by the vehicles' own maps, never on rubber, cloth or matte plastic.
+- Vehicle reflections (`reflect.js`, Medium and up): the street round the player's car is drawn live into a small cube, one face at a time.
+  Other vehicles share that cube, so far from you their reflections are approximate. Vehicles and people are not reflected. Low reflects the sky only.
 - Street openness (`skyvis.js`): how much sky each spot sees, from building outlines and trees, worked out at load.
 - The bounced light is an approximation, not ray tracing: it only knows surfaces on screen, plus an average glow from the ground.
 - Unreal uses its own lights and the light's source angle, untested

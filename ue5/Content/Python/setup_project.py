@@ -77,7 +77,7 @@ def build(name, d, mpc):
     if car:
         MSK = X.MaterialSamplerType.SAMPLERTYPE_MASKS; mk = sample(texture('T_CarMask.png', linear=True), MSK); paint = node(X.MaterialExpressionVectorParameter); paint.set_editor_property('parameter_name', 'Paint'); paint.set_editor_property('default_value', X.LinearColor(.376, .002, .007, 1))
         shade = op(X.MaterialExpressionMultiply, paint, op(X.MaterialExpressionDivide, mk, const(.72), 'G')); mix = node(X.MaterialExpressionLinearInterpolate); link(col, '', mix, 'A'); link(shade, '', mix, 'B'); link(mk, 'R', mix, 'Alpha'); col = mix
-        mr = sample(texture(d['mr'], linear=True), MSK); out(mr, 'G', MP.MP_ROUGHNESS); out(mr, 'B', MP.MP_METALLIC); m.set_editor_property('shading_model', X.MaterialShadingModel.MSM_CLEAR_COAT); out(const(1), '', MP.MP_CUSTOM_DATA0); out(const(.04), '', MP.MP_CUSTOM_DATA1)
+        mr = sample(texture(d['mr'], linear=True), MSK); out(mr, 'G', MP.MP_ROUGHNESS); out(mr, 'B', MP.MP_METALLIC); m.set_editor_property('shading_model', X.MaterialShadingModel.MSM_CLEAR_COAT); out(mr, 'R', MP.MP_CUSTOM_DATA0); out(const(.05), '', MP.MP_CUSTOM_DATA1)
         em = sample(texture(d['emissive'], linear=True), MSK); side = node(X.MaterialExpressionComponentMask); lp = node(X.MaterialExpressionLocalPosition)
         for c, v in (('r', False), ('g', True), ('b', False), ('a', False)): side.set_editor_property(c, v)
         link(lp, '', side, ''); right = node(X.MaterialExpressionSaturate); link(op(X.MaterialExpressionMultiply, side, const(100)), '', right, ''); ind = node(X.MaterialExpressionLinearInterpolate); link(scalar('IndL', 0), '', ind, 'A'); link(scalar('IndR', 0), '', ind, 'B'); link(right, '', ind, 'Alpha')

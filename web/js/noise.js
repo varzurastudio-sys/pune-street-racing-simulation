@@ -1,5 +1,6 @@
 // Procedural noise: one small tiling texture made in code (three fractal patterns and one of Perlin noise), read by world position so stains never line up with texture tiles.
 import * as T from 'three'; import { tileNoise, perlin, voronoi, rng } from './textures.js';
+import { refl, REFL } from './reflect.js';
 const N = 256, uN = { value: null };
 export function noiseTex() {
   if (uN.value) return uN; const c = [[[4, 8, 16, 32, 64], 201], [[5, 11, 23, 47, 96], 202], [[32, 64, 128], 203], [[3, 7, 13, 29], 204, perlin]].map(([o, s, f = tileNoise]) => { const a = f(N, o, s); let lo = 1, hi = 0; for (const v of a) { lo = Math.min(lo, v); hi = Math.max(hi, v); } return a.map(v => (v - lo) / (hi - lo)); }), d = new Uint8Array(N * N * 4);
@@ -53,35 +54,53 @@ export function cellTex() {
   for (let i = 0; i < n * n; i++) { d[i * 4] = h(id[i], 1) * 255; d[i * 4 + 1] = h(id[i], 2) * 255; d[i * 4 + 2] = sc[i] * 255; d[i * 4 + 3] = Math.min(1, edge[i] * 2) * 255; }
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; uF.value = t; return uF;
 }
+// Paint under its lacquer. The binder round the pigment has nearly the lacquer's own index (1.5), so the base coat loses its separate plastic-like gloss; what is left is pigment and metal. Seen edge-on the light crosses more pigment: the colour deepens. The light the old gloss film added is given back to the pigment, so the paint keeps its brightness.
+const PAINT = `
+#ifdef USE_CLEARCOAT
+if(vPnt>.01){float nv=saturate(dot(normal,normalize(vViewPosition))),e=vPnt*.45*pow2(1.-nv);vec3 k=pow(max(diffuseColor.rgb,vec3(1e-3)),vec3(e))*(1.+.24*vPnt*(1.-max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))));material.diffuseColor*=k;material.diffuseContribution*=k;
+material.specularColor*=1.-.75*vPnt;material.specularF90=mix(material.specularF90,mix(.25,1.,metalnessFactor),vPnt);material.specularColorBlended=mix(material.specularColor,diffuseColor.rgb*k,metalnessFactor);}
+#endif`;
+// Metal flakes: each cell of the noise is a tiny mirror with its own tilt and flashes only when it turns the sun to the eye. Scaled by the sunlight that reached the paint, so they go out in shadow.
+const GLINT = `
+#if NUM_DIR_LIGHTS > 0
+if(vPnt*uDF.y>.01){vec3 H=normalize(directionalLights[0].direction+normalize(vViewPosition));float a=max(dot(normalize(normal+vec3(gA*1.1,0.)),H),0.),b=max(dot(normalize(normal+vec3(gB*.9,0.)),H),0.);reflectedLight.directSpecular+=(reflectedLight.directDiffuse+reflectedLight.directSpecular*.15)*vPnt*uDF.y*(pow(a,700.)*5.+pow(b,500.)*2.5);}
+#endif`;
 // Vehicles. The packed map (clear coat, roughness, metal) says what each spot is made of, so one shader serves paint, glass, plastic and rubber. `_det` comes from tools/vehicle_kit.py: baked occlusion, direction round the axle, place across the tread. `parts`: the map is a clean palette, so its faint metalness marks (seat, lens) can be read; on photo-textured bodies edge pixels would be mistaken for them. Everything is fixed to the body, and the fine patterns average out to nothing with distance.
 export const finish = (m, { dirt = 1, flake = 1, parts = false } = {}) => {
+  if (m.roughnessMap) m.metalnessMap = m.clearcoatMap = null;      // all three are one picture: read it once, and leave room for the reflections (many cards allow 16 textures)
   const before = m.onBeforeCompile, k0 = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : before.toString();
   m.onBeforeCompile = (s, r) => {
-    before.call(m, s, r); const fine = !cfg.lite, rep = (a, b) => { s.fragmentShader = s.fragmentShader.replace(a, a + '\n' + b); }; Object.assign(s.uniforms, { uN: noiseTex(), uDF: { value: new T.Vector2(dirt, flake) } }); if (fine) { s.uniforms.uF = cellTex(); s.uniforms.uA = surfTex(); }
+    before.call(m, s, r); const fine = !cfg.lite, rep = (a, b) => { s.fragmentShader = s.fragmentShader.replace(a, a + '\n' + b); }; Object.assign(s.uniforms, { uN: noiseTex(), uDF: { value: new T.Vector2(dirt, flake) } }); if (fine) { s.uniforms.uF = cellTex(); s.uniforms.uA = surfTex(); Object.assign(s.uniforms, refl); }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _det;varying vec4 vDet,nQ;varying vec3 nP;').replace('#include <begin_vertex>', `#include <begin_vertex>
 nP=position;vDet=_det;nQ=vec4(normal,0.);
 #ifdef USE_INSTANCING_COLOR
 nQ.w=fract(dot(instanceColor,vec3(3.7,9.1,5.3)));
 #endif`);
-    rep('#include <common>', `varying vec4 vDet,nQ;varying vec3 nP;uniform sampler2D uN;${fine ? 'uniform sampler2D uF;uniform highp sampler2DArray uA;' + TILT : ''}uniform vec2 uDF;vec2 fT,sT,sA,sB,oP;float ccR,ccK;`);
-    rep('#include <metalnessmap_fragment>', `{vec3 g=abs(nQ.xyz);vec2 q=g.x>g.y&&g.x>g.z?nP.zy:g.y>g.z?nP.xz:nP.xy;vec3 orm=texture2D(roughnessMap,vRoughnessMapUv).rgb;float ao=clamp(vDet.x,0.,1.),rg=orm.g,coat=step(.7,orm.r),pnt=coat*smoothstep(.15,.19,rg)*(1.-smoothstep(.40,.46,rg)),gls=coat*(1.-smoothstep(.09,.14,rg))*step(orm.b,.5),pls=(1.-coat)*smoothstep(.42,.5,rg)*(1.-smoothstep(.74,.78,rg))*step(orm.b,.3),rub=(1.-coat)*smoothstep(.80,.83,rg)*step(orm.b,.3);
-vec4 big=texture2D(uN,q*.33+nQ.w);float low=smoothstep(.95,.1,nP.y+(big.a-.5)*.7);fT=sT=sA=sB=oP=vec2(0.);ccR=0.;
+    rep('#include <common>', `varying vec4 vDet,nQ;varying vec3 nP;uniform sampler2D uN;${fine ? 'uniform sampler2D uF;uniform highp sampler2DArray uA;' + TILT : ''}uniform vec2 uDF;vec2 fT,sT,sA,sB,oP,gA,gB;float ccR,ccK,vPnt,ccM;`);
+    if (fine) rep('#include <envmap_physical_pars_fragment>', REFL);
+    rep('#include <metalnessmap_fragment>', `{vec3 g=abs(nQ.xyz);vec2 q=g.x>g.y&&g.x>g.z?nP.zy:g.y>g.z?nP.xz:nP.xy;vec3 orm=texture2D(roughnessMap,vRoughnessMapUv).rgb;metalnessFactor*=orm.b;ccM=orm.r;float ao=clamp(vDet.x,0.,1.),rg=orm.g,coat=step(.7,orm.r),pnt=coat*smoothstep(.15,.19,rg)*(1.-smoothstep(.40,.46,rg)),gls=coat*(1.-smoothstep(.09,.14,rg))*step(orm.b,.5),pls=(1.-coat)*smoothstep(.42,.5,rg)*(1.-smoothstep(.74,.78,rg))*step(orm.b,.3),rub=(1.-coat)*smoothstep(.80,.83,rg)*step(orm.b,.3);
+vec4 big=texture2D(uN,q*.33+nQ.w);float low=smoothstep(.95,.1,nP.y+(big.a-.5)*.7);fT=sT=sA=sB=oP=gA=gB=vec2(0.);ccR=0.;
 float d=uDF.x*clamp(low*.42*(.35+big.b)+smoothstep(.6,.95,big.r)*.10+(1.-ao)*(.10+.5*low)+g.y*step(0.,nQ.y)*.05*big.g,0.,.62)*(1.-gls*.7);
 ${fine ? `vec4 fin=texture2D(uF,q*1.25+nQ.w);vec2 f1=texture2D(uF,q*mix(9.,5.,pnt)).rg-.5,f2=fin.rg-.5;
 float fl=pnt*uDF.y,sc=fin.b*smoothstep(.46,.70,big.a)*(pnt+.6*pls+.25*gls);
-fT=fl*(f1*.30+f2*.14)+pls*(f1*.30+f2*.10);diffuseColor.rgb*=1.+fl*(f1.x*.30+f2.y*.15)+pls*(f1.y*.16+(big.r-.5)*.16);metalnessFactor=clamp(metalnessFactor+fl*max(0.,f1.y)*.5,0.,1.);
-diffuseColor.rgb+=sc*.055;roughnessFactor+=pnt*(big.r-.5)*.08+pls*(big.g-.5)*.18+sc*.15;
-float sm=gls*smoothstep(.48,.80,big.a*.65+big.g*.35);ccR=pnt*((big.r-.5)*.05+.01)+sc*.30+sm*.16;roughnessFactor+=sm*.14;diffuseColor.rgb+=sm*vec3(.010,.011,.011);
+gA=f1;gB=texture2D(uF,q*2.3+.31).rg-.5;fT=fl*(f1*.10+gB*.06)+pls*(f1*.30+f2*.10);diffuseColor.rgb*=1.+fl*(f1.x*.12+gB.y*.08)+pls*(f1.y*.16+(big.r-.5)*.16);metalnessFactor=clamp(metalnessFactor+fl*max(0.,f1.y)*.5,0.,1.);
+diffuseColor.rgb+=sc*.055;roughnessFactor=mix(roughnessFactor,clamp(rg,.20,.35)+(big.r-.5)*.06,pnt);roughnessFactor+=pls*(big.g-.5)*.18+sc*.15;
+float sm=gls*smoothstep(.48,.80,big.a*.65+big.g*.35);ccR=pnt*big.r*.03+sc*.30+sm*.16;roughnessFactor+=sm*.14;diffuseColor.rgb+=sm*vec3(.010,.011,.011);
 vec2 ax=vDet.yz*2.-1.;float ll=dot(ax,ax);if(rub>.5&&ll>.2){float x=vDet.w*2.-1.,l=sqrt(ll),p=atan(ax.y,ax.x);vec2 jx=dFdx(ax),jy=dFdy(ax);float ux=(ax.x*jx.y-ax.y*jx.x)/ll,uy=(ax.x*jy.y-ax.y*jy.x)/ll;
 float tr=smoothstep(.955,.975,l),wx=dFdx(vDet.w),wy=dFdy(vDet.w),lx=dFdx(l)*2.,ly=dFdy(l)*2.;vec4 k;
 if(tr>.5){sA=vec2(ux*2.8648,wx);sB=vec2(uy*2.8648,wy);k=textureGrad(uA,vec3(p*2.8648,vDet.w,0.),sA,sB);}else{sA=vec2(ux*.95493,lx);sB=vec2(uy*.95493,ly);k=textureGrad(uA,vec3(p*.95493,l*2.-1.,1.),sA,sB);}
 sT=(k${SL}*.75;diffuseColor.rgb*=k.b*(.85+.5*big.b);d*=.55+.45*k.b;roughnessFactor=clamp(roughnessFactor+(big.g-.5)*.2,.6,1.);}
 ${parts ? `float id=step(.015,orm.b)*step(orm.b,.075),sea=id*(1.-coat)*step(.5,rg)*step(rg,.68),len=id*coat*step(rg,.14);if(sea+len>.5){sA=dFdx(q);sB=dFdy(q);vec2 m=q*(sea>.5?2.:10.);vec4 k=texture(uA,vec3(m,sea>.5?2.:3.));sT=(k${SL}*(sea>.5?.8:.55);diffuseColor.rgb*=k.b;metalnessFactor=0.;}` : ''}
 oP=pnt*(texture(uA,vec3(q*3.1,4.),3.)${SL}*.05;` : ''}
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.245,.185),d)*mix(.55,1.,ao);roughnessFactor=clamp(roughnessFactor+d*.7,.04,1.);metalnessFactor*=1.-d;ccR+=d*.55;ccK=1.-.85*d;}`);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.245,.185),d)*mix(.55,1.,ao);roughnessFactor=clamp(roughnessFactor+d*.7,.04,1.);metalnessFactor*=1.-d;ccR+=d*.55;ccK=1.-.85*d;vPnt=pnt*(1.-d);}`);
     rep('#include <normal_fragment_maps>', `vec3 ccN=normal;${fine ? 'if(dot(sT,sT)>1e-6){normal=tilt(normal,sA,sB,sT);ccN=normal;}' : ''}normal=normalize(normal+vec3(fT,0.));`);
     rep('#include <clearcoat_normal_fragment_begin>', '#ifdef USE_CLEARCOAT\nclearcoatNormal=normalize(ccN+vec3(oP,0.));\n#endif');      // shut lines, lamps and grille show in the lacquer too, over a trace of orange peel
-    rep('#include <lights_physical_fragment>', '#ifdef USE_CLEARCOAT\nmaterial.clearcoatRoughness=clamp(material.clearcoatRoughness+ccR,.02,1.);material.clearcoat*=ccK;\n#endif');
+    rep('#include <lights_physical_fragment>', '#ifdef USE_CLEARCOAT\nmaterial.clearcoatRoughness=clamp(material.clearcoatRoughness+ccR,.02,1.);material.clearcoat*=ccM*ccK;\n#endif' + PAINT);
+    if (fine) { rep('#include <lights_fragment_maps>', `{vec3 P=-vViewPosition*mat3(viewMatrix)+cameraPosition;radiance=mix(radiance,street(P,geometryViewDir,geometryNormal,material.roughness),pK.y*.6);
+#ifdef USE_CLEARCOAT
+clearcoatRadiance=mix(clearcoatRadiance,street(P,geometryViewDir,geometryClearcoatNormal,material.clearcoatRoughness),pK.y);
+#endif
+}`); rep('#include <lights_fragment_end>', GLINT); }
     rep('#include <aomap_fragment>', 'float vA=clamp(vDet.x,0.,1.);reflectedLight.indirectDiffuse*=vA;reflectedLight.indirectSpecular*=mix(.25,1.,vA);\n#ifdef USE_CLEARCOAT\nclearcoatSpecularIndirect*=mix(.25,1.,vA);\n#endif');
   }; m.customProgramCacheKey = () => 'finish' + cfg.lite + parts + k0; return m;
 };
