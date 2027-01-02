@@ -26,7 +26,7 @@ Not in the Unreal version yet: sound, replay, cinematic replay cameras, settings
 ## Structure
 - `web/js`: physics (240 Hz car model), world (map and collision), ai, city (geometry), textures, vehicles, carview, traffic, env (weather), audio, main (modes, HUD, menus)
 - `ue5/Source/PuneStreetDrive`: MapSubsystem, VehiclePawn, AIDriver, GameMode, Traffic, Weather, HUD
-- `tools`: fetch_overture.py > bake_map.py > (web) > export_ue_assets.cjs > pack_ue_assets.py; build_car.py makes the player's car, build_kwid.py the traffic car, build_bus.py the city bus, build_light.py the auto-rickshaw, scooter and motorcycle, all with vehicle_kit.py (see Vehicle models) and relief.py; rohan_patch.py is applied by bake_map.py
+- `tools`: fetch_overture.py > bake_map.py > (web) > export_ue_assets.cjs > pack_ue_assets.py; build_car.py makes the player's car, build_kwid.py the traffic car, build_bus.py the city bus, build_light.py the auto-rickshaw, scooter and motorcycle, build_people.py the pedestrians, all with vehicle_kit.py (see Vehicle models) and relief.py; rohan_patch.py is applied by bake_map.py
 - `tests`: `node tests/physics.test.mjs`; `node tests/game.test.cjs race|free|ui` (needs Playwright; set CHROME to your browser path)
 
 ## Vehicle models
@@ -51,6 +51,12 @@ All are tangent space with green pointing up (OpenGL style), which three.js and 
 - **Detail layers** (`surfTex` in `noise.js`): one array texture of six 1024 layers with their own mip chains: tyre tread, tyre sidewall, stitched leather, lamp lens, cement plaster, cast concrete. Tyres, auto and two-wheeler seats and lamps, and the cockpit seats read it through a tangent frame built from screen derivatives
 - **Streets and buildings** (`textures.js`): asphalt and facades are 2048 on high and ultra and 1024 on medium; paving, walls and roofs 1024; potholes, patches, covers, gratings and road paint 512. Low skips the detail layers
 - Gully gratings along the kerbs are decoration at even spacing, not surveyed positions. The brand on the tyres is made up
+
+
+## Pedestrians
+`tools/build_people.py` models eight figures from rounded volumes, with no scans or photos and no real person as a model: office worker, man in a polo shirt, student with backpack, woman in kurta and dupatta, woman in a sari, college student, elder in kurta pyjama and cap, school child. Output is `web/assets/people.glb`: 15,000, 5,600 and 1,500 triangles by distance, 13 joints each.
+`web/js/people.js` gives every person skin, cloth colour and pattern (plain, check, stripe, print, woven) when they appear, and drives the walk: hip, knee and ankle angles over a step, with step length matched to walking speed so that feet stay close to where they land. About one in four stands, looking at a phone or talking in a pair. They turn their head and step aside when the car comes close.
+Number of people: 14 low, 22 medium, 28 high, 34 ultra. Limits: faces are simple and do not move, cloth follows the joints and is not simulated, and people are not solid: they step aside, but a car can still pass through them.
 
 ## Geography: what is real and what is not
 Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
@@ -104,7 +110,7 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
 ## Missing assets
 - A licensed Altroz model. The current body is a generated approximation textured from your reference sheet: confirm you hold the rights to that image and to the Tata name and badge before any release. Replace it with Settings > Import GLB (web) or `SK_Altroz` (Unreal; bones Root, Wheel_FL, Wheel_FR, Wheel_RL, Wheel_RR).
 - Rights to the Renault Kwid, Bajaj RE, Olectra, BYD and PMPML names and badges, and to the Kwid and bus sheets their textures are made from: confirm before any release. In Unreal the traffic Kwid is white only
-- Scanned street materials, real facade photography, tree and pedestrian models. These are the main gap to photorealism.
+- Scanned street materials, real facade photography, tree models, scanned people (the pedestrians are modelled by script, see Pedestrians). These are the main gap to photorealism.
 - Recorded engine and street sound. The web audio is synthesised.
 - Manufacturer data for gear ratios, centre of mass, springs and tyres: estimated.
 

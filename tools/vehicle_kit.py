@@ -238,6 +238,9 @@ class GLB:
             s.quant=True;n=np.zeros((len(P),4),'i1');n[:,:3]=np.round(N*127);at=dict(POSITION=s.acc(P.astype('<f4'),5126,'VEC3'))
             for k,a,c,t,st in(('NORMAL',n,5120,'VEC3',4),('TEXCOORD_0',np.round(U*65535).astype('<u2'),5123,'VEC2',4)): v=s.view(a.tobytes(),34962);s.v[v]['byteStride']=st;s.a.append(dict(bufferView=v,componentType=c,normalized=True,count=len(a),type=t));at[k]=len(s.a)-1
             if len(m)>4: v=s.view(m[4].tobytes(),34962);s.a.append(dict(bufferView=v,componentType=5121,normalized=True,count=len(P),type='VEC4'));at['_DET']=len(s.a)-1
+            if len(m)>5:                # people: four joints and weights a vertex, no texture coordinates
+                at.pop('TEXCOORD_0')
+                for k,a,c in(('JOINTS_0',m[5],False),('WEIGHTS_0',m[6],True)): v=s.view(a.astype('u1').tobytes(),34962);s.a.append(dict(bufferView=v,componentType=5121,normalized=c,count=len(P),type='VEC4'));at[k]=len(s.a)-1
             return dict(material=mat,indices=s.acc(i.astype('<u4' if w else '<u2'),5125 if w else 5123,'SCALAR',34963),attributes=at)
         at=dict(POSITION=s.acc(P.astype('<f4'),5126,'VEC3'),NORMAL=s.acc(N.astype('<f4'),5126,'VEC3'),TEXCOORD_0=s.acc(U.astype('<f4'),5126,'VEC2'))
         if joint is not None: at.update(JOINTS_0=s.acc(np.tile(np.array([joint,0,0,0],'u1'),(len(P),1)),5121,'VEC4'),WEIGHTS_0=s.acc(np.tile(np.array([1,0,0,0],'<f4'),(len(P),1)),5126,'VEC4'))
