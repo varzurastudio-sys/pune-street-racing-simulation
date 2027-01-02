@@ -1,5 +1,5 @@
 // Traffic vehicles: textured GLBs with three levels of detail each (tools/build_*.py). The people on the footpaths are in people.js.
-import * as T from 'three'; import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js'; import { mergeGeometries, deinterleaveGeometry } from '../lib/addons/utils/BufferGeometryUtils.js'; import { finish } from './noise.js';
+import * as T from 'three'; import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js'; import { mergeGeometries, deinterleaveGeometry } from '../lib/addons/utils/BufferGeometryUtils.js'; import { finish } from './noise.js'; import { groundFor } from './ground.js';
 const cache = {};
 // One material per file: base colour (alpha marks body paint, which takes the per-instance colour), normal map, and a packed map with clear coat, roughness and metalness.
 const mats = {}, NODE = { kwid: ['kwid', 'Kwid'], bus: ['bus', 'Bus'], auto: ['light', 'Auto'], autoParked: ['light', 'AutoParked'], scooter: ['light', 'Scooter'], scooterOnly: ['light', 'ScooterOnly'], moto: ['light', 'Moto'] };
@@ -26,10 +26,10 @@ const joined = new Map; export function shadowed(mesh, light) {
 // Instanced vehicles of one kind, each drawn in the level of detail its distance asks for
 export const LOD_AT = [14, 42];
 export class Fleet {
-  constructor(parent, k, max) { this.max = max; this.r = k === 'scooterOnly' ? .5 : k === 'bus' ? 1.5 : 1; this.m = [0, 1, 2, 3].filter(l => l < 3 || cache[k + 3]).map(l => { const m = new T.InstancedMesh(vehicleGeo(k, l), matFor(k), max); m.castShadow = l < 3; m.receiveShadow = true; m.frustumCulled = false; m.setColorAt(0, new T.Color(1, 1, 1)); m.count = 0; m.visible = false; m.name = k + '_LOD' + l; if (l < 2) shadowed(m, vehicleGeo(k, 2)); parent.add(m); return m; }); }
-  begin() { for (const m of this.m) m.count = 0; }
-  put(M, c, d) { d /= this.r; const m = this.m[d < LOD_AT[0] ? 0 : d < LOD_AT[1] ? 1 : d < 130 || !this.m[3] ? 2 : 3]; if (m.count >= this.max) return; m.setMatrixAt(m.count, M); m.setColorAt(m.count++, c); }
-  end() { for (const m of this.m) if ((m.visible = m.count > 0)) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
+  constructor(parent, k, max) { this.max = max; this.r = k === 'scooterOnly' ? .5 : k === 'bus' ? 1.5 : 1; this.m = [0, 1, 2, 3].filter(l => l < 3 || cache[k + 3]).map(l => { const m = new T.InstancedMesh(vehicleGeo(k, l), matFor(k), max); m.castShadow = l < 3; m.receiveShadow = true; m.frustumCulled = false; m.setColorAt(0, new T.Color(1, 1, 1)); m.count = 0; m.visible = false; m.name = k + '_LOD' + l; if (l < 2) shadowed(m, vehicleGeo(k, 2)); parent.add(m); return m; }); this.gr = groundFor(parent, k, max); }
+  begin() { for (const m of this.m) m.count = 0; this.gr.count = 0; }
+  put(M, c, d) { d /= this.r; const m = this.m[d < LOD_AT[0] ? 0 : d < LOD_AT[1] ? 1 : d < 130 || !this.m[3] ? 2 : 3]; if (m.count >= this.max) return; m.setMatrixAt(m.count, M); m.setColorAt(m.count++, c); if (d * this.r < 150) this.gr.setMatrixAt(this.gr.count++, M); }
+  end() { if ((this.gr.visible = this.gr.count > 0)) this.gr.instanceMatrix.needsUpdate = true; for (const m of this.m) if ((m.visible = m.count > 0)) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
 }
 export const DIM = { kwid: [1.87, .79], auto: [1.32, .66], scooter: [.8, .35], moto: [.9, .35], bus: [4.75, 1.25] };
 export function lampGeo(k) { const [l, w] = DIM[k], o = w * .68, g = []; const y = { kwid: .84, bus: .85, scooter: .93, moto: .9, auto: .83 }[k] || .7; const add = (x, z, s, c, f) => { const q = new T.PlaneGeometry(s, s); if (!f) q.rotateY(Math.PI); q.translate(x, y, z); g.push([q, c]); }; const xs = w < .5 ? [0] : [-o, o]; for (const x of xs) { add(x, l + .06, .95, [1, .93, .78], 1); add(x, -l - .06, .6, [1, .05, .03], 0); }

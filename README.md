@@ -76,8 +76,16 @@ Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.
   Shop, gym and clinic names are fictional
 - White block under construction west of the towers: not on the map. Its place, 30 x 20 m footprint and 35 m height are by
   eye from your Street View screenshot, it replaces two mapped sheds, and only the street face was visible
-- Soft shadows (`web/js/shadows.js`): blur grows with the distance between caster and surface; the sun is drawn about twice its
-  real width so the effect shows. Medium quality and up; Low has no shadows. Unreal uses the light's source angle, untested
+- Sun position (`env.js`, `sunAt`): computed for Viman Nagar's latitude and longitude at the clock time shown (mid-March; July for rain).
+- Soft shadows (`shadows.js`, Medium and up): percentage-closer soft shadows from two maps. The near one is fine (1 to 2.5 cm a pixel), the far one
+  covers the street and is redrawn every third picture. Blur grows with the distance from the caster; the sun is drawn about twice its real width so
+  the effect shows. Maps move in whole pixels, so edges stay still while the camera moves. High and Ultra headlights cast shadows at night.
+- Under vehicles (`ground.js`, every quality level): share of sky hidden by body, floor pan and tyres, drawn on the road.
+- Screen-space light (`lightpass.js`, Medium and up): ambient occlusion on sky light only, short contact shadows, and one bounce of coloured
+  light on High and Ultra.
+- Street openness (`skyvis.js`): how much sky each spot sees, from building outlines and trees, worked out at load.
+- The bounced light is an approximation, not ray tracing: it only knows surfaces on screen, plus an average glow from the ground.
+- Unreal uses its own lights and the light's source angle, untested
 - Normal maps (stone joints, plaster, window frames, shutters, hedges) are computed from the generated textures (`relief` in
   `web/js/textures.js`), not scanned. They are exported to Unreal; the fine grain on plain walls and bark is browser-only
 - Procedural noise (`web/js/noise.js`): stains, rain streaks, worn paint, bark and road dust are generated, not surveyed. The
