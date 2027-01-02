@@ -142,7 +142,7 @@ def frame(n,up=(0,0,1)): n=np.asarray(n,float)/np.linalg.norm(n);x=np.cross(up,n
 def densify(p,step): p=np.asarray(p,float);l=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];t=np.linspace(0,l[-1],max(2,int(l[-1]/step)+1));return np.c_[np.interp(t,l,p[:,0]),np.interp(t,l,p[:,1])]
 # ---------- assembly
 class Kit:                               # every part carries the detail levels it belongs to: lv=(first,last), 0 = nearest
-    def __init__(s): s.p=[];s.uv=pal_uv;s.lv=(0,2)
+    def __init__(s): s.p=[];s.w=[];s.uv=pal_uv;s.lv=(0,2)
     def raw(s,P,N,U,T,lv=None,body=0): P=np.asarray(P,float);s.p.append((P,np.asarray(N,float),np.broadcast_to(np.asarray(U,float),(len(P),2)),np.asarray(T),lv or s.lv,body));return s
     def add(s,g,mat,at=(0,0,0),R=None,ang=38,mir=None,lv=None,body=0):   # g = (P,T) or (P,N,T); mat = palette name; mir = axis to mirror a copy across
         P=np.asarray(g[0],float);R=np.eye(3) if R is None else R
@@ -154,6 +154,7 @@ class Kit:                               # every part carries the detail levels 
         return s
     def merge(s,o,at=(0,0,0),R=None):
         R=np.eye(3) if R is None else R
+        s.w+=[(R@np.asarray(c,float)+at,r,w) for c,r,w in o.w]
         for P,N,U,T,l,b in o.p: s.raw(P@R.T+at,N@R.T,U,T if np.linalg.det(R)>0 else T[:,::-1],l,b)
         return s
     def out(s,level=0,body=None):
@@ -181,10 +182,31 @@ def lods(k,counts,errs=(.0004,.002,.007),conv=None,parts=(.55,.22,.2),perr=(.000
         for m in S: [R[j].append(m[j]) for j in range(3)];R[3].append(m[3]+o);o+=len(m[0])
         out.append(tuple(np.concatenate(x) for x in R))
     return out
+def detail(D,k,conv=None,extra=(),ground=True,far=.30,rays=20):   # adds per-vertex data for the shaders: R baked occlusion, G/B direction round the axle (tyres only), A place across the tread
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    g=np.arange(rays)+.5;ph=g*2.39996;z=np.sqrt(1-g/rays);r=np.sqrt(g/rays);dirs=np.c_[r*np.cos(ph),r*np.sin(ph),z];W=[(np.asarray(c,float)[None] if conv is None else conv(np.asarray(c,float)[None],np.zeros((1,3)))[0],R_,w) for c,R_,w in k.w];rub=np.asarray(k.uv('rubber'));out=[]
+    for d in D:
+        P,N,U,T=d[:4];V=[P]+[e[0] for e in extra];F=[T];n=len(P)
+        for e in extra: F.append(e[3]+n);n+=len(e[0])
+        b=BVHTree.FromPolygons(np.concatenate(V).tolist(),np.concatenate(F).tolist());key,i,inv=np.unique(np.c_[np.round(P*250),np.round(N*3)].astype(np.int64),axis=0,return_index=True,return_inverse=True);a=np.empty(len(i))
+        for q,(p,m) in enumerate(zip(P[i],N[i])):
+            m=m/(np.linalg.norm(m)+1e-9);x=np.cross(m,(0,1,0) if abs(m[1])<.9 else (1,0,0));x/=np.linalg.norm(x);y=np.cross(m,x);o=Vector(p+m*.0025);hit=0.
+            for v in (dirs@np.array([x,y,m])).tolist():
+                t=b.ray_cast(o,v,far)[3]
+                if t is not None: hit+=1-(t/far)**.7
+            a[q]=1-hit/rays
+        a=a[inv.ravel()]
+        if ground: a*=1-.55*np.clip(-N[:,1],0,1)*np.clip(1-P[:,1]/.6,0,1)
+        o=np.full((len(P),4),128,'u1');o[:,0]=np.round(np.clip(a,.08,1)*255);rb=np.abs(U-rub).max(1)<2e-3
+        for c,R_,w in W:
+            q=P-c.ravel();rr=np.hypot(q[:,1],q[:,2]);j=rb&(np.abs(q[:,0])<w*.56)&(rr<R_*1.04)&(rr>R_*.5);o[j,1]=np.round(127.5+127*q[j,1]/rr[j]);o[j,2]=np.round(127.5+127*q[j,2]/rr[j]);o[j,3]=np.round(np.clip(.5+q[j,0]/w,0,1)*255)
+        out.append((P,N,U,T,o))
+    return out
 def farwheel(k,R,w,rim,face='machined',hub='dark',lv=(2,2)): h=w/2;k.add(lathe([(rim,h*.8),(R*.95,h),(R,h*.7),(R,-h*.7),(R*.95,-h),(rim,-h)],18),'rubber',ang=50,lv=lv,body=2);k.add(lathe([(1e-3,h*.5),(rim*.55,h*.55),(rim*.6,h*.6)],12),hub,lv=lv,body=2);k.add(lathe([(rim*.6,h*.6),(rim,h*.8)],14),face,lv=lv,body=2)
 # ---------- wheels: x = outward axle direction, centre at the origin
 def tyre(k,R,w,rim,n=96,grooves=4,mat='rubber'):
-    h=w/2;b=[(rim,-h*.82),(rim+.006,-h*.97),(rim+(R-rim)*.35,-h),(R*.93,-h*.985),(R*.968,-h*.93),(R*.988,-h*.84)];g=min(.007,w*.045);c=np.linspace(-h*.55,h*.55,grooves);cr=lambda x:R-.010*(x/h)**2*(R/.3);t=[(cr(h*.76),-h*.76)]
+    k.w.append(((0,0,0),R,w));h=w/2;b=[(rim,-h*.82),(rim+.006,-h*.97),(rim+(R-rim)*.35,-h),(R*.93,-h*.985),(R*.968,-h*.93),(R*.988,-h*.84)];g=min(.007,w*.045);c=np.linspace(-h*.55,h*.55,grooves);cr=lambda x:R-.010*(x/h)**2*(R/.3);t=[(cr(h*.76),-h*.76)]
     for x in c: t+=[(cr(x),x-g),(cr(x)-.006,x-g*.7),(cr(x)-.006,x+g*.7),(cr(x),x+g)]
     pr=b+t+[(cr(h*.76),h*.76)]+[(r,-x) for r,x in b[::-1]];P,T=lathe(pr,n);j=np.arange(len(P))%n;i=np.arange(len(P))//n;sh=(i==4)|(i==5)|(i==len(pr)-6)|(i==len(pr)-5);P[sh&(j%4==0)]*=[1,1-.0035/R,1-.0035/R];k.add((P,T),mat,ang=32)
     for s in(1,): k.add(lathe([(R*.86,h*.992),(R*.862,h*1.012),(R*.875,h*1.012),(R*.877,h*.985)],n//2),mat)   # raised sidewall ring
@@ -210,10 +232,11 @@ class GLB:
     def image(s,a,fmt='WEBP',q=92):
         s.im.append(dict(bufferView=s.view(img_bytes(a,fmt,q)),mimeType={'WEBP':'image/webp','PNG':'image/png','JPEG':'image/jpeg'}[fmt]));i=len(s.im)-1;s.webp|=fmt=='WEBP';s.tex.append(dict(sampler=0,**(dict(extensions=dict(EXT_texture_webp=dict(source=i))) if fmt=='WEBP' else dict(source=i))));return dict(index=len(s.tex)-1)
     def prim(s,m,mat,joint=None):
-        P,N,U,T=m;N=N/(np.linalg.norm(N,axis=1)[:,None]+1e-9);T=fixwind(P,N,T);i=np.ascontiguousarray(T,np.uint32).ravel();i=np.array(mo.optimize_vertex_cache(np.zeros_like(i),i,len(i),len(P)) if 0 else i);w=len(P)>65535
-        if joint is None and U.min()>=0 and U.max()<=1:        # compact storage for the game: 20 bytes a vertex
+        P,N,U,T=m[:4];N=N/(np.linalg.norm(N,axis=1)[:,None]+1e-9);T=fixwind(P,N,T);i=np.ascontiguousarray(T,np.uint32).ravel();i=np.array(mo.optimize_vertex_cache(np.zeros_like(i),i,len(i),len(P)) if 0 else i);w=len(P)>65535
+        if joint is None and U.min()>=0 and U.max()<=1:        # compact storage for the game: 24 bytes a vertex
             s.quant=True;n=np.zeros((len(P),4),'i1');n[:,:3]=np.round(N*127);at=dict(POSITION=s.acc(P.astype('<f4'),5126,'VEC3'))
             for k,a,c,t,st in(('NORMAL',n,5120,'VEC3',4),('TEXCOORD_0',np.round(U*65535).astype('<u2'),5123,'VEC2',4)): v=s.view(a.tobytes(),34962);s.v[v]['byteStride']=st;s.a.append(dict(bufferView=v,componentType=c,normalized=True,count=len(a),type=t));at[k]=len(s.a)-1
+            if len(m)>4: v=s.view(m[4].tobytes(),34962);s.a.append(dict(bufferView=v,componentType=5121,normalized=True,count=len(P),type='VEC4'));at['_DET']=len(s.a)-1
             return dict(material=mat,indices=s.acc(i.astype('<u4' if w else '<u2'),5125 if w else 5123,'SCALAR',34963),attributes=at)
         at=dict(POSITION=s.acc(P.astype('<f4'),5126,'VEC3'),NORMAL=s.acc(N.astype('<f4'),5126,'VEC3'),TEXCOORD_0=s.acc(U.astype('<f4'),5126,'VEC2'))
         if joint is not None: at.update(JOINTS_0=s.acc(np.tile(np.array([joint,0,0,0],'u1'),(len(P),1)),5121,'VEC4'),WEIGHTS_0=s.acc(np.tile(np.array([1,0,0,0],'<f4'),(len(P),1)),5126,'VEC4'))

@@ -148,7 +148,7 @@ for (px,py,k,d) in((421,243,1.,-1),(1255,187,.92,1)):
 for (h,t_,w) in(((1066,612),(1078,706),.0),((1066,776),(1079,694),.0)): q=topp([h,t_],.012,8);m.add(tube(q,.006,8,1,0),'plastic');m.add(ball(q[0],[.016]*3,12),'plastic')
 q=rearp([(1255,146),(1322,136)],.014,8);m.add(tube(q,.006,8,1,0),'plastic');m.add(ball(q[0],[.02,.02,.02],14),'plastic')
 m.add(tube([(1.70,0,H-.01),(1.715,0,H+.02),(1.95,0,H+.2)],[.014,.006,.003],10,1,0),'plastic');m.lv=(0,2);m.add(box([1.9,0,.30],[1.35,.44,.10],.03),'plastic');m.add(box([3.05,0,.25],[.22,.36,.07],.03),'iron');m.add(lathe([(.016,0),(.02,.002),(.02,.10)],20),'steel',(3.52,-.42,.235),rot(2,0))
-CX=(FX+RX)/2;cv=lambda a,o:np.c_[a[:,1],a[:,2],o-a[:,0]];D=K.lods(m,(26000,8000,2000),conv=lambda p,n:(cv(p,CX),cv(n,0)),parts=(.42,.12,.2))
+CX=(FX+RX)/2;cv=lambda a,o:np.c_[a[:,1],a[:,2],o-a[:,0]];cn=lambda p,n:(cv(p,CX),cv(n,0));D=K.detail(K.lods(m,(26000,8000,2000),conv=cn,parts=(.42,.12,.2)),m,cn)
 G=K.GLB();size=(1536,2304);nm=normal_map(hh,MX,MY)
 G.mat=[K.coat_mat('Kwid',G.image(base.resize(size,Image.LANCZOS),q=91),G.image(orm.resize((768,1152),Image.LANCZOS),q=88),G.image(nm.resize(size,Image.LANCZOS),q=88))]
 for i,d in enumerate(D): G.mesh.append(dict(name='Kwid'+f'_LOD{i}'*(i>0),primitives=[G.prim(d,0)]));G.nodes.append(dict(name=G.mesh[-1]['name'],mesh=i))

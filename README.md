@@ -34,9 +34,16 @@ All vehicles are made by scripts with `tools/vehicle_kit.py` (needs `pip install
 - `box`, `prism`, `text`: Blender Bevel modifier, 3 to 5 segments. `lathe`, `tube`, `blob`: wheels, rails and curved panels. Normals are weighted by face area.
 - `Relief.gap` and `panel`: door seams, inset glass and recessed lamps as real geometry on the traced car and bus bodies
 - `PAL`: paint, rubber, glass, chrome, brushed metal and so on. One packed texture holds clear coat, roughness and metalness.
+- `detail`: bakes occlusion (door gaps, wheel arches, mechanical parts) and tyre-tread coordinates into each vertex
 - `lods`: three levels of detail (`Name`, `Name_LOD1`, `Name_LOD2`), plus an optional hand-made fourth. In the game, shadows always use the lightest of the three.
 
 Then list the vehicle in `NODE` in `web/js/vehicles.js`. The bodies are approximations from the reference sheets, not manufacturer CAD.
+
+## Procedural materials
+`web/js/noise.js` makes two small tiling textures at load: one of fractal and Perlin noise, one of Voronoi cells and scratches. Shaders read them by world or body position, so patterns do not repeat with the texture tiles and fine detail fades out with distance.
+- `finish` (vehicles): paint flakes, scratches, plastic grain, tyre tread, glass smudges, dust that gathers low down and in gaps. It reads the packed map to tell paint, glass, plastic and rubber apart, so new vehicles made with the kit need no extra work.
+- `grain` (cockpit), `weather` (walls: stains, damp, cracks), `wetPatch` in `city.js` (roads: patches, two sizes of cracks, rain), `leafy` and `bark` (trees)
+- Low quality keeps only dust and baked occlusion on vehicles. These shaders are browser only: the Unreal project gets the same base, roughness and clear-coat maps without the noise layers.
 
 ## Geography: what is real and what is not
 Origin: 10 Biz Park, 18.5752 N, 73.9098 E. 1 unit = 1 m, true orientation.

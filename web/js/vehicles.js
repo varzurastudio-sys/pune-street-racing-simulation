@@ -1,5 +1,5 @@
 // Traffic vehicles: textured GLBs with three levels of detail each (tools/build_*.py). Pedestrians are still simple shapes made here.
-import * as T from 'three'; import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js'; import { mergeVertices, mergeGeometries, deinterleaveGeometry } from '../lib/addons/utils/BufferGeometryUtils.js'; import { dust } from './noise.js';
+import * as T from 'three'; import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js'; import { mergeVertices, mergeGeometries, deinterleaveGeometry } from '../lib/addons/utils/BufferGeometryUtils.js'; import { finish } from './noise.js';
 const cache = {};
 class G {
   constructor() { this.p = []; this.c = []; }
@@ -28,7 +28,7 @@ export async function loadVehicles(q = 'high') {
 #if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
 diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, pm);
 #endif
-diffuseColor.a = 1.;`); }; dust(m, .55);
+diffuseColor.a = 1.;`); }; finish(m, { dirt: f === 'bus' ? .8 : 1, flake: f === 'bus' ? .25 : .7 });
   }));
 }
 export const matFor = k => mats[NODE[k][0]];

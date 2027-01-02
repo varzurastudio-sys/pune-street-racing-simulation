@@ -128,7 +128,7 @@ wl=[(285,88),(300,81),(565,81),(580,88),(591,170),(589,244),(556,256),(433,262),
 wr=[(1136,94),(1434,94),(1446,190),(1438,216),(1400,230),(1172,230),(1132,216),(1124,190),(1136,94)];m.add(tube(rearp(wr,.002,8),.010,8,1,0),'gloss',lv=(0,1))
 for p_,w_,hh_,at_ in((frontp,.235,.082,(433,398)),(rearp,.21,.072,(1285,386))): q=p_([at_,(at_[0]+1,at_[1])],0,1)[0];d=-1 if p_ is frontp else 1;P_,T_=prism([(-w_,-hh_),(w_,-hh_),(w_,hh_),(-w_,hh_)],.016,.006,3);m.add((P_,T_),'green',q+[d*.004,0,0],K.frame([d,0,0]),lv=(0,1))
 m.add(box([L/2,0,.42],[4.25,.62,.15],.04),'plastic');m.add(box([L/2,0,.52],[4.3,.98,.04],.02),'plastic');m.add(box([4.9,.55,.42],[.9,.35,.16],.05),'iron');m.add(box([6.2,-.5,.42],[.5,.35,.15],.05),'iron')
-D=K.lods(m,(42000,11000,2600),(.0003,.0014,.004),conv=lambda p,n:(np.c_[p[:,1],p[:,2],L/2-p[:,0]],np.c_[n[:,1],n[:,2],-n[:,0]]),parts=(.42,.12,.12))
+cv=lambda p,n:(np.c_[p[:,1],p[:,2],L/2-p[:,0]],np.c_[n[:,1],n[:,2],-n[:,0]]);D=K.detail(K.lods(m,(42000,11000,2600),(.0003,.0014,.004),conv=cv,parts=(.42,.12,.12)),m,cv)
 sr=lambda a,n:Image.fromarray((np.clip(a[...,:n],0,1)*255).round().astype('uint8'));base,om=sr(at,3),sr(orm,3);base.paste(Image.fromarray(pa[...,:3]).resize((PS,PS),Image.NEAREST),(PX,PY));om.paste(Image.fromarray(po).resize((PS,PS),Image.NEAREST),(PX,PY));nm=normal_map(hh,MX,MY)
 G=K.GLB();G.mat=[K.coat_mat('Bus',G.image(base,q=90),G.image(om.resize((1024,1310),Image.LANCZOS),q=88),G.image(nm,q=86))]
 for i,d in enumerate(D): G.mesh.append(dict(name='Bus'+f'_LOD{i}'*(i>0),primitives=[G.prim(d,0)]));G.nodes.append(dict(name=G.mesh[-1]['name'],mesh=i))

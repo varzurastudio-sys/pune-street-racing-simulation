@@ -186,7 +186,7 @@ def moto(rider):
     return k
 G=K.GLB();pa,po=[K.Image.fromarray(x) for x in K.pal_img()];G.mat=[K.coat_mat('Light',G.image(pa,'PNG'),G.image(po,'PNG'))]
 for n,k in(('Auto',auto(1)),('AutoParked',auto(0)),('Scooter',scooter(1)),('ScooterOnly',scooter(0)),('Moto',moto(1))):
-    D=K.lods(k,(0,0,0),parts=(.45,.14,.035),perr=(.0006,.003,.010))
+    D=K.lods(k,(0,0,0),parts=(.45,.14,.035),perr=(.0006,.003,.010));D=K.detail(D,k)
     for i,d in enumerate(D): G.mesh.append(dict(name=n+f'_LOD{i}'*(i>0),primitives=[G.prim(d,0)]));G.nodes.append(dict(name=G.mesh[-1]['name'],mesh=len(G.mesh)-1))
     print(n,[len(d[3]) for d in D])
 print('KB',G.save(sys.argv[1],'build_light.py'))

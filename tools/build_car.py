@@ -210,13 +210,14 @@ m.add(box([2,0,.30],[1.60,.42,.10],.03),'plastic');m.add(box([3.45,.1,.27],[.24,
 CX=(FX+RX)/2;cv=lambda p,n:(np.c_[p[:,1],p[:,2],CX-p[:,0]],np.c_[n[:,1],n[:,2],-n[:,0]]);wv=lambda p,n:(np.c_[p[:,0],p[:,2],p[:,1]],np.c_[n[:,0],n[:,2],n[:,1]])
 BL=K.lods(body,(62000,15000,3200),(.0002,.0015,.006),cv);ML=K.lods(m,(0,0,0),conv=cv,parts=(.7,.3,.2));WL=K.lods(wh,(0,0,0),conv=wv,parts=(.42,.13,1));LL=K.lods(lens,(4000,900,300),conv=cv) if 0 else [tuple(x) for x in (lambda p,n,u,t:[(*cv(p,n),u,t)])(*lens.out(0))]
 _p,_n,_u,_t=LL[0];_t=K.simp(_p,_n,K.fixwind(_p,_n,_t),1600,.0004);LL=[(_p,_n,_u,_t)];i,j=np.unique(LL[0][3],return_inverse=True);LL=[(LL[0][0][i],LL[0][1][i],LL[0][2][i],K.fixwind(LL[0][0][i],LL[0][1][i],j.reshape(-1,3)))]
+_b,_m=BL[0],ML[0];BL=K.detail(BL,body,cv,[_m]);ML=K.detail(ML,m,cv,[_b]);WL=K.detail(WL,wh,wv,ground=False)
 pa,po=[Image.fromarray(x) for x in K.pal_img()];wpos=[('Wheel_FL',TRACK/2,CX-FX),('Wheel_FR',-TRACK/2,CX-FX),('Wheel_RL',TRACK/2,CX-RX),('Wheel_RR',-TRACK/2,CX-RX)]
 def glb(path,skinned):
     G=K.GLB();b,o,n,e=G.image(base_img,'JPEG',93),G.image(sr(orm).resize((1024,1280),Image.LANCZOS),'JPEG',92),G.image(nrm,'JPEG',93),G.image(emi.resize((1024,1280)),'PNG');cp,co=G.image(pa.convert('RGB'),'PNG'),G.image(po,'PNG')
     G.mat=[dict(K.coat_mat('CarBody',b,o,n),emissiveTexture=e,emissiveFactor=[0,0,0]),K.coat_mat('CarTrim',cp,co),K.coat_mat('CarWheel',cp,co),dict(name='CarLens',alphaMode='BLEND',pbrMetallicRoughness=dict(baseColorFactor=[.30,.34,.38,.07],metallicFactor=0,roughnessFactor=.03))]
     if skinned:
         ue=lambda a:np.c_[a[:,2],a[:,1],-a[:,0]];q=lambda m:(ue(m[0]),ue(m[1]),m[2],m[3]);pr=[G.prim(q(BL[0]),0,0),G.prim(q(ML[0]),1,0),G.prim(q(LL[0]),3,0)]
-        for k,(_,x,z) in enumerate(wpos): r=1 if x>0 else -1;p,n_,u_,t_=WL[0];pr.append(G.prim((ue(p*[r,1,r]+[x,WR,z]),ue(n_*[r,1,r]),u_,t_),2,k+1))
+        for k,(_,x,z) in enumerate(wpos): r=1 if x>0 else -1;p,n_,u_,t_=WL[0][:4];pr.append(G.prim((ue(p*[r,1,r]+[x,WR,z]),ue(n_*[r,1,r]),u_,t_),2,k+1))
         G.mesh=[dict(name='SK_Altroz',primitives=pr)];G.nodes=[dict(name='Altroz',mesh=0,skin=0),dict(name='Root',children=[2,3,4,5])]+[dict(name=a,translation=[z,WR,-x]) for a,x,z in wpos]
         ib=np.array([np.eye(4)]+[[[1,0,0,0],[0,1,0,0],[0,0,1,0],[-z,-WR,x,1]] for _,x,z in wpos],'<f4').reshape(-1,16);G.skins=[dict(joints=[1,2,3,4,5],skeleton=1,inverseBindMatrices=G.acc(ib,5126,'MAT4',None))];return G.save(path,'build_car.py',[0,1])
     for i in range(3): x='' if i==0 else f'_LOD{i}';G.mesh+=[dict(name='Body'+x,primitives=[G.prim(BL[i],0),G.prim(ML[i],1)]+([G.prim(LL[0],3)] if i==0 else [])),dict(name='Wheel'+x,primitives=[G.prim(WL[i],2)])]

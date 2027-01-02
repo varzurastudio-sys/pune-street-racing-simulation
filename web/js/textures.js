@@ -13,6 +13,20 @@ export function tileNoise(n, oct, seed) {      // seamless value noise, 0..1
   }
   for (let i = 0; i < out.length; i++) out[i] /= sum; return out;
 }
+export function perlin(n, oct, seed) {         // seamless gradient (Perlin) noise summed over octaves, about -.5..5
+  const R = rng(seed), out = new Float32Array(n * n); let amp = 1, sum = 0; const fd = t => t * t * t * (t * (t * 6 - 15) + 10);
+  for (const f of oct) {
+    const g = Float32Array.from({ length: f * f }, () => R() * 6.28318), cx = g.map(Math.cos), cy = g.map(Math.sin);
+    for (let y = 0; y < n; y++) { const v = y * f / n, j = v | 0, b = v - j, tb = fd(b), j0 = j * f, j1 = (j + 1) % f * f; for (let x = 0; x < n; x++) { const u = x * f / n, i = u | 0, a = u - i, ta = fd(a), i1 = (i + 1) % f, A = cx[j0 + i] * a + cy[j0 + i] * b, B = cx[j0 + i1] * (a - 1) + cy[j0 + i1] * b, C = cx[j1 + i] * a + cy[j1 + i] * (b - 1), E = cx[j1 + i1] * (a - 1) + cy[j1 + i1] * (b - 1), p = A + (B - A) * ta, q = C + (E - C) * ta; out[y * n + x] += amp * (p + (q - p) * tb); } }
+    sum += amp; amp *= .55;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= sum; return out;
+}
+export function voronoi(n, f, seed, warp, k = 0) { // seamless cells, one random point each: [distance between the two nearest points, id of the nearest]
+  const R = rng(seed), px = Float32Array.from({ length: f * f }, R), py = Float32Array.from({ length: f * f }, R), e = new Float32Array(n * n), id = new Uint16Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = y * n + x, w = warp ? warp[o] * k : 0, w2 = warp ? warp[(o + n * (n >> 1) + 97) % (n * n)] * k : 0, u = x * f / n + w, v = y * f / n + w2, i = Math.floor(u), j = Math.floor(v); let a = 9, b = 9, c = 0; for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) { const h = ((j + q + f) % f) * f + (i + p + f) % f, dx = i + p + px[h] - u, dy = j + q + py[h] - v, d = dx * dx + dy * dy; if (d < a) { b = a; a = d; c = h; } else if (d < b) b = d; } e[o] = Math.sqrt(b) - Math.sqrt(a); id[o] = c; }
+  return [e, id];
+}
 export function normalMap(hgt, n, k, h = n) {
   const [c, x] = cv(n, h), d = x.createImageData(n, h);
   for (let y = 0; y < h; y++) for (let i = 0; i < n; i++) { const a = (hgt[y * n + (i + 1) % n] - hgt[y * n + (i + n - 1) % n]) * k, b = (hgt[((y + 1) % h) * n + i] - hgt[((y + h - 1) % h) * n + i]) * k, l = 127 / Math.hypot(a, b, 1), o = (y * n + i) * 4; d.data[o] = 128 - a * l; d.data[o + 1] = 128 + b * l; d.data[o + 2] = 128 + l; d.data[o + 3] = 255; }
@@ -29,6 +43,7 @@ export function asphalt() {
   return { map: tex(c), normalMap: normalMap(hg, n, 1.6) };
 }
 export function dirt() { const n = 512, a = tileNoise(n, [4, 9, 20, 48, 128, 256], 7), g = tileNoise(n, [6, 14, 60], 8); const [c] = fill(n, i => { const v = .72 + a[i] * .5, q = Math.max(0, Math.min(1, (g[i] - .52) * 7)) * .75; return [(150 * (1 - q) + 88 * q) * v, (128 * (1 - q) + 98 * q) * v, (98 * (1 - q) + 52 * q) * v]; }); return { map: tex(c), normalMap: normalMap(a, n, 5) }; }
+export function edgeDirt() { const n = 512, a = tileNoise(n, [5, 13, 34, 90], 401), p = perlin(n, [4, 11, 30], 402), f = tileNoise(n, [170, 256], 403), R = rng(404); const [c, x] = fill(n, i => { const v = (i / n | 0) / n, q = Math.max(0, Math.min(1, (1 - v * 1.15 + p[i] * 1.3 + (a[i] - .5) * .7) * 1.25 - .35)), k = .62 + a[i] * .45 + (f[i] - .5) * .4; return [Math.min(255, 196 * k), 162 * k, 118 * k, 255 * Math.min(1, q * 1.25) * (.5 + f[i] * .55)]; }); for (let k = 0; k < 70; k++) { const X = R() * n, Y = 4 + R() * R() * n * .5, v = .6 + R() * .5; x.fillStyle = `rgba(${[[176, 138, 62], [142, 108, 62], [124, 134, 62]][k % 3].map(q => q * v | 0)},.85)`; x.save(); x.translate(X, Y); x.scale(.26, 1); x.rotate(R() * 6.3); x.beginPath(); x.ellipse(0, 0, 11 + R() * 9, 6, 0, 0, 7); x.fill(); x.restore(); } const t = tex(c); t.wrapT = T.ClampToEdgeWrapping; t.flipY = false; return t; }
 export function pavers() {
   const n = 512, [c, x] = cv(n), [hc, h] = cv(n), R = rng(5), a = tileNoise(n, [5, 14, 60, 200], 6); x.fillStyle = '#6e665c'; x.fillRect(0, 0, n, n); h.fillStyle = '#000'; h.fillRect(0, 0, n, n);
   for (let j = 0; j < 16; j++) for (let i = 0; i < 9; i++) { const X = (i * 64 + (j % 2) * 32) - 32, Y = j * 32, v = 128 + R() * 44; x.fillStyle = j % 8 < 1 ? `rgb(${v + 20},${v - 30},${v - 48})` : `rgb(${v + 6},${v},${v - 12})`; x.fillRect(X + 1.5, Y + 1.5, 61, 29); h.fillStyle = `rgb(${200 + R() * 55 | 0},0,0)`; h.fillRect(X + 2, Y + 2, 60, 28); }
